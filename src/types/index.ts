@@ -511,7 +511,7 @@ export interface OpeningLine {
   /** Planul de după ultima mutare. */
   final_text?: string | null
   /** Săgeţile ideilor din plan. */
-  final_arrows?: { from: string; to: string }[] | null
+  final_arrows?: { from: string; to: string; color?: 'green' | 'red' }[] | null
   /** Câmpuri şi săgeţi desenate pe ecranul unei mutări (migrarea 121). */
   move_marks?: MarcajeMutari | null
   /**
@@ -572,7 +572,7 @@ export interface VariantaCapitol {
   move_explanations: Record<string, string>
   move_marks?: MarcajeMutari | null
   final_text?: string | null
-  final_arrows?: { from: string; to: string }[] | null
+  final_arrows?: { from: string; to: string; color?: 'green' | 'red' }[] | null
   /** Cât de des alege adversarul mutarea de despărţire, pe niveluri (Chess.com). */
   popularitate_niveluri?: Record<'incepator' | 'intermediar' | 'avansat', number> | null
   /** La fel, pe trepte de rating şi platforme (migrarea 140). */

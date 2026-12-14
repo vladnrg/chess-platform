@@ -791,8 +791,9 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   }
   if (!priveste && gata) {
     for (const s of line.final_arrows ?? []) {
-      // Ideile de după deschidere sunt mutări viitoare ale tale: verde.
-      sageti.push({ startSquare: s.from, endSquare: s.to, color: CULOARE_SAGEATA.green })
+      // Ideile de după deschidere sunt mutări viitoare ale tale: verde. Răspunsul
+      // aşteptat al adversarului, când textul îl numeşte, e roşu (2026-12-14).
+      sageti.push({ startSquare: s.from, endSquare: s.to, color: CULOARE_SAGEATA[s.color ?? 'green'] })
     }
   }
 
