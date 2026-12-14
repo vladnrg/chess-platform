@@ -760,11 +760,11 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
     : laInceputRamurii && line.numeVarianta
     ? {
         paragrafe: [
-          `În varianta asta, ${line.numeVarianta.replace(/^Dacă /, '')}.`
+          `În această variantă, ${line.numeVarianta.replace(/^Dacă /, '')}.`
             + (procentRamura != null
               ? ` La nivelul tău, mutarea apare în aproximativ ${Math.max(1, Math.round(procentRamura))}% din partidele care ajung în poziţia aceea.`
               : '')
-            + ' Până acolo, mutările sunt cele pe care le ştii.',
+            + ' Până acolo, mutările rămân neschimbate.',
         ],
         mutari: moves.slice(0, despartire + 1),
         cheie: despartire,
