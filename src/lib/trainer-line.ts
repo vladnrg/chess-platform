@@ -55,7 +55,8 @@ async function linieDeschidere(lineId: string): Promise<TrainerLine | null> {
 /** Cheile unui obiect pe semi-mutări, mutate cu `cu` poziţii mai încolo. */
 function decaleaza<T>(obj: Record<string, T> | null | undefined, cu: number): Record<string, T> {
   const rez: Record<string, T> = {}
-  for (const [k, v] of Object.entries(obj ?? {})) rez[String(Number(k) + cu)] = v
+  // Cheile care nu sunt semi-mutări (`final`, marcajele finalului) rămân cum sunt.
+  for (const [k, v] of Object.entries(obj ?? {})) rez[/^\d+$/.test(k) ? String(Number(k) + cu) : k] = v
   return rez
 }
 

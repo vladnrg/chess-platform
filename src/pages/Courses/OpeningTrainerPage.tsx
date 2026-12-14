@@ -788,7 +788,11 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   // Marcajele scrise lângă textul unei mutări (câmpuri-cheie, săgeţi cu o idee)
   // se văd exact cât se vede şi textul: la învăţare şi în recapitulare.
   const plyMarcaje = recapitulare ? plyRecapitulare : isGuided && !gata ? plyBalon : null
-  const marcaje = plyMarcaje !== null ? line.move_marks?.[String(plyMarcaje)] : undefined
+  // La final, lângă textul de final, se văd marcajele cheii `final` (cerut pe
+  // 2026-12-14: câmpul ţintit din planul de după deschidere, în roz).
+  const marcaje = plyMarcaje !== null ? line.move_marks?.[String(plyMarcaje)]
+    : !priveste && gata ? line.move_marks?.final
+    : undefined
 
   const sageti: Arrow[] = []
   for (const s of marcaje?.arrows ?? []) {
