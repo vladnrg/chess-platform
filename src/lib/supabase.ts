@@ -321,6 +321,8 @@ export type Database = {
   public: {
     Tables: {
       profiles: TableDef<Profile, 'created_at'>
+      // Conturile cu tot conţinutul cursurilor deblocat (migrarea 163); doar citire.
+      continut_deblocat: TableDef<{ user_id: string; motiv: string; creat_la: string }, 'creat_la'>
       courses: TableDef<Course, Generated>
       lessons: TableDef<Lesson, 'id'>
       puzzles: TableDef<Puzzle, never>

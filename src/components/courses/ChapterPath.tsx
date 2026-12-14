@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, Dumbbell, GraduationCap, Lock } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useContinutDeblocat } from '@/hooks/useContinutDeblocat'
 import {
   FORME, GROSIME, GOL, PADDING, PAS_LATERAL, PAS_LATERAL_COMPACT, SUPRAPUNERE, abatere, iesireJos, intrareSus,
   type NodeKind, type PathNode,
@@ -88,13 +89,15 @@ export function ChapterPath({ nodes, eticheta, blocatTot = false, compact = fals
   /** Nodurile se suprapun pe verticală, fără fir (Bârlogul, vezi `SUPRAPUNERE`). */
   compact?: boolean
 }) {
-  const idxCurent = blocatTot ? -1 : nodes.findIndex(n => !n.done)
+  // Contul care verifică textele (migrarea 163) n-are lacăte.
+  const deblocat = useContinutDeblocat()
+  const idxCurent = blocatTot && !deblocat ? -1 : nodes.findIndex(n => !n.done)
 
   return (
     <div className="flex flex-col items-center" style={{ paddingBlock: PADDING }}>
       {nodes.map((node, i) => {
         const esteCurent = i === idxCurent
-        const blocat = blocatTot ? !node.done : idxCurent !== -1 && i > idxCurent
+        const blocat = deblocat ? false : blocatTot ? !node.done : idxCurent !== -1 && i > idxCurent
         const stare = stareaNodului(node, esteCurent, blocat)
         const Icoana = ICOANE[node.kind]
 

@@ -24,7 +24,9 @@ export function StudiiCapitol({ studii, eticheta, compact = false }: {
   const terminat = (st: Studiu) => st.noduri.filter(n => n.href).every(n => n.done)
   const blocat = (s: number) => studii.slice(0, s).some(prev => prev.noduri.some(n => n.href && !n.done))
   const curent = Math.max(0, studii.findIndex(st => !terminat(st)))
-  const [deschise, setDeschise] = useState<Set<number>>(() => new Set(compact ? [curent] : studii.map((_, s) => s)))
+  // În pagina cursului, capitolul deschis arată întâi doar barele studiilor;
+  // harta unui studiu se desface la apăsarea pe el (cerut pe 2026-12-14).
+  const [deschise, setDeschise] = useState<Set<number>>(() => new Set(compact ? [curent] : []))
   const lista = useRef<HTMLDivElement>(null)
   const locHarta = useLocHarta(lista, compact, studii.length)
   // Toate hărţile la aceeaşi mărime, cea care încape pentru cel mai lung studiu
@@ -53,9 +55,8 @@ export function StudiiCapitol({ studii, eticheta, compact = false }: {
             <BookOpen className="h-3 w-3" /> Studiul {s + 1}
           </span>
           <span className="min-w-0 flex-1 text-sm font-semibold text-[#F0F0F0]">{st.titlu}</span>
-          {gata
-            ? <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-[#4ade80]" />
-            : <ChevronDown className={cn('h-4 w-4 flex-shrink-0 text-[#A0A0A0] transition-transform', deschis && 'rotate-180')} />}
+          {gata && <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-[#4ade80]" />}
+          <ChevronDown className={cn('h-4 w-4 flex-shrink-0 text-[#A0A0A0] transition-transform', deschis && 'rotate-180')} />
         </button>
         {deschis && (
           compact

@@ -5,6 +5,7 @@ import { BookOpen, CheckCircle2, Lock, ChevronLeft, ChevronRight, Clock, Trendin
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/hooks/useAuth'
 import { useSubscription } from '@/hooks/useSubscription'
+import { useContinutDeblocat } from '@/hooks/useContinutDeblocat'
 import { Button } from '@/components/ui/Button'
 import { Badge } from '@/components/ui/Badge'
 import { Progress } from '@/components/ui/Progress'
@@ -34,7 +35,10 @@ function numar(n: number, unu: string, multe: string): string {
 export function CourseDetail() {
   const { slug } = useParams<{ slug: string }>()
   const { user, profile } = useAuth()
-  const { isPro } = useSubscription()
+  const { isPro: abonat } = useSubscription()
+  // Contul care verifică textele (migrarea 163) vede şi cursurile Pro.
+  const deblocat = useContinutDeblocat()
+  const isPro = abonat || deblocat
 
   const { data: course, isLoading } = useQuery({
     queryKey: ['course', slug],

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { BookOpen, Lock, Search, Flame, Shield, Zap, Scale, ChevronLeft, ChevronRight, Star, Sparkles } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useSubscription } from '@/hooks/useSubscription'
+import { useContinutDeblocat } from '@/hooks/useContinutDeblocat'
 import { useAuth } from '@/hooks/useAuth'
 import { Spinner } from '@/components/ui/Spinner'
 import type { Course, CourseLevel, PlayingStyle, Profile } from '@/types'
@@ -84,7 +85,10 @@ function isRecommended(course: Course, profile: Profile | null): boolean {
 }
 
 export function CoursesPage() {
-  const { isPro } = useSubscription()
+  const { isPro: abonat } = useSubscription()
+  // Contul care verifică textele (migrarea 163) vede şi cursurile Pro.
+  const deblocat = useContinutDeblocat()
+  const isPro = abonat || deblocat
   const { profile } = useAuth()
   const [levelFilter, setLevelFilter] = useState<CourseLevel | 'all'>('all')
   const [search, setSearch] = useState('')
