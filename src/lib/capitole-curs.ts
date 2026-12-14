@@ -380,14 +380,14 @@ export function capitoleDeDeschidere(
         nod({
           id: `${c.id}-lectie`,
           kind: 'lectie' as const,
-          title: `${c.title} — pas cu pas`,
+          title: `${c.title}: pas cu pas`,
           href: `/courses/${slug}/trap/${c.id}`,
         }, parcurse.includes(c.id)),
         // Fără punct de armare n-am de unde porni exerciţiul, deci nodul lipseşte.
         ...(c.spring_ply != null ? [nod({
           id: `${c.id}-exercitiu`,
           kind: 'exercitiu' as const,
-          title: `${c.title} — pe cont propriu`,
+          title: `${c.title}: pe cont propriu`,
           href: `/courses/${slug}/trap-practice/${c.id}`,
         })] : []),
       ]),

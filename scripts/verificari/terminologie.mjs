@@ -54,6 +54,7 @@ for (const [tabel, coloane] of Object.entries(TABELE)) {
     cautate++
     for (const text of texte(rand)) {
       for (const regula of INTERZISE) {
+        if (regula.tabele && !regula.tabele.includes(tabel)) continue
         regula.ce.lastIndex = 0
         if (!regula.ce.test(text)) continue
         for (const fraza of text.split(/(?<=[.!?;:])\s+|\|/)) {

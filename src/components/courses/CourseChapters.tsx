@@ -119,7 +119,7 @@ export function CourseChapters({
 const GRUPE: Record<NonNullable<Capitol['grupa']>, { titlu: string; text: string }> = {
   teorie: {
     titlu: 'Teoria, ca la carte',
-    text: 'Liniile jucate de maeştri. Unele apar rar la nivelul tău — eticheta îţi spune care.',
+    text: 'Liniile jucate de maeştri. Unele apar rar la nivelul tău. Eticheta îţi spune care.',
   },
   practica: {
     titlu: 'Când adversarul nu joacă la carte',

@@ -9,6 +9,18 @@
 /** Ce nu se scrie, şi ce se scrie în loc. */
 export const INTERZISE = [
   {
+    // Fără linia de dialog în conţinut (cerut pe 2026-12-14; migrarea 157 a
+    // scos ~3.500). În loc: punct şi propoziţie nouă, cu majusculă. Explicaţia
+    // unei mutări nu mai începe cu „Nxb4 — ...", ci e o propoziţie: „Faci schimb
+    // de nebuni cu adversarul pe b4." / „Capturezi ... prin Nxb4.". În titluri,
+    // „: ". Liniuţa scurtă din intervale („a–h", „c3–d4") rămâne.
+    ce: /—/g,
+    // Doar în cursuri: evenimentele (quiz-uri, anunţuri) nu intră sub regulă.
+    tabele: ['courses', 'lessons', 'opening_lines', 'middlegame_plans', 'opening_traps'],
+    gresit: 'linia de dialog „—"',
+    corect: 'punct şi propoziţie nouă cu majusculă; explicaţia mutării ca propoziţie („Capturezi nebunul prin Nxb4."); în titluri „: "',
+  },
+  {
     ce: /\b[Tt]urn(ul|ului|uri|urile|urilor)?\b/g,
     gresit: 'turn / turnul / turnuri',
     corect: 'tură / tura / ture (piesa e la feminin)',
