@@ -258,6 +258,9 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   // rând, `?lista=0,1,2&etapa=r0-1`; la capăt se notează etapa şi vine fereastra.
   const lista = mode === 'practice' ? (parametri.get('lista') ?? '').split(',').filter(x => /^\d+$/.test(x)).map(Number) : []
   const etapaParam = parametri.get('etapa')
+  // `?completare=1`: exersarea unei variante sărite din set, deschisă de la
+  // capătul setului; după ea vine fereastra de rezultat (cerut pe 2026-12-14).
+  const completare = parametri.get('completare') === '1'
   const vCerut = parametri.get('v')
   const varianta = isTrap ? 0
     : vCerut !== null && /^\d+$/.test(vCerut) ? Number(vCerut)
@@ -516,15 +519,16 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
 
       if (myMove !== expected.slice(0, 4)) {
         // Mutarea greşită se arată 750 ms, ca pe Chessly, la învăţare şi la
-        // exersare. Una ilegală se arată şi ea: piesa e pusă pe câmpul ales.
+        // exersare. Una ilegală (calul de pe b1 pe c2) nu e o greşeală de
+        // deschidere, ci o scăpare: piesa se întoarce şi nu se numără (cerut pe
+        // 2026-12-14; înainte se arăta şi se socotea greşeală).
         const proba = new Chess(state.game.fen())
-        let wrongFen: string | null = null
+        let wrongFen: string
         try {
           proba.move({ from, to, promotion: 'q' })
           wrongFen = proba.fen()
         } catch {
-          const piesa = proba.get(from as Square)
-          if (piesa && proba.remove(from as Square) && proba.put(piesa, to as Square)) wrongFen = proba.fen()
+          return false
         }
         setState(s => s ? { ...s, status: 'wrong', wrongFrom: from, wrongTo: to, wrongFen } : null)
         if (!isGuided) {
@@ -532,7 +536,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
           const ply = state.plyIdx
           setGreseli(g => ({ ply, n: g.ply === ply ? g.n + 1 : 1 }))
         }
-        return wrongFen !== null
+        return true
       }
 
       const gameCopy = new Chess(state.game.fen())
@@ -685,8 +689,13 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   // rezultatul variantelor de acolo (ca la Chessly).
   const partiRezumat = inLista ? lista : dinSet
   const ultimaDinParti = partiRezumat[partiRezumat.length - 1]
+  // Fereastra vine doar după ce toate variantele setului au fost exersate
+  // (cerut pe 2026-12-14: apărea şi cu una singură, „Variante: 1”). Dacă una a
+  // fost sărită, butonul de la capăt duce la exersarea ei.
+  const nefacute = gata && !isGuided && !isTrap ? partiRezumat.filter(i => !rezultate?.[String(i)]) : []
   const arataRezumat = gata && !isGuided && !isTrap && !rezumatInchis && variantaUrmatoare === undefined
-    && (refacere.length > 0 || variantaAici === ultimaDinParti)
+    && nefacute.length === 0
+    && (refacere.length > 0 || completare || variantaAici === ultimaDinParti)
   const continuaHref = dupaEtapa.href
   const gresite = partiRezumat.filter(i => rezultate?.[String(i)] && !rezultate[String(i)].perfect)
   const refaGresite = gresite.length > 0
@@ -701,6 +710,8 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
     ? { eticheta: `Continuă: exersarea variantei ${nrInStudiu(variantaUrmatoare)}`, href: refacere.length > 0 ? `${adresa(variantaUrmatoare, true)}&refacere=${refacere.join(',')}` : cuLista(variantaUrmatoare) }
     : isGuided
     ? { eticheta: 'Continuă spre exersare', href: practicePath }
+    : nefacute.length > 0 && (completare || variantaAici === ultimaDinParti)
+    ? { eticheta: `Continuă: exersarea variantei ${nrInStudiu(nefacute[0])}`, href: `${inLista ? cuLista(nefacute[0]) : adresa(nefacute[0], true)}&completare=1` }
     : !isTrap && !inLista && refacere.length === 0 && variantaAici !== dinSet[dinSet.length - 1]
     ? { eticheta: `Continuă: varianta ${nrInStudiu(dinSet[dinSet.indexOf(variantaAici) + 1])}`, href: adresa(dinSet[dinSet.indexOf(variantaAici) + 1], false) }
     : isTrap ? capitolUrmatorLink()
