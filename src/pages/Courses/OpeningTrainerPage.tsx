@@ -839,7 +839,14 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   if (state.wrongTo) squareStyles[state.wrongTo] = { backgroundColor: ULTIMA_MUTARE.la }
 
   const fenAcum = vedere ? vedere.fen : state.status === 'wrong' && state.wrongFen ? state.wrongFen : state.game.fen()
+  // Analiza primeşte şi mutările care au dus la poziţie (2026-12-14), ca să poţi
+  // merge înapoi prin ele. O mutare greşită legală se adaugă; dacă şirul nu duce
+  // exact la poziţia de pe tablă, analiza se mulţumeşte cu poziţia.
+  const mutariAcum = moves.slice(0, vedere ? plyVazut : state.plyIdx)
+  if (!vedere && state.status === 'wrong' && state.wrongFrom && state.wrongTo) mutariAcum.push(state.wrongFrom + state.wrongTo)
   const adresaAnalizei = `/analiza?fen=${encodeURIComponent(fenAcum)}&orientare=${line.user_color === 'black' ? 'negru' : 'alb'}`
+    + `&mutari=${mutariAcum.join(',')}`
+    + (line.start_fen ? `&start=${encodeURIComponent(line.start_fen)}` : '')
   const elementMeniu = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[#D0D0D0] transition-colors hover:bg-[#1C1C1C]'
 
   return (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
 import { useSearchParams } from 'react-router-dom'
@@ -23,6 +23,44 @@ function fenDinLink(fen: string | null): string | null {
     return null
   }
 }
+
+/** Aceeaşi poziţie, fără contoarele de mutări (ultimele două câmpuri). */
+function aceeasiPozitie(a: string, b: string): boolean {
+  return a.split(' ').slice(0, 4).join(' ') === b.split(' ').slice(0, 4).join(' ')
+}
+
+/**
+ * Ce deschide linkul: poziţia de plecare, mutările deja jucate şi unde stai.
+ *
+ * Cursul trimite şi mutările care au dus la poziţie (`?mutari=`, cu `?start=`
+ * când linia nu pleacă de la început), ca să poţi merge înapoi prin ele. Dacă
+ * şirul nu duce exact la `?fen=`, rămâne doar poziţia, ca până acum.
+ */
+function deschidereDinLink(params: URLSearchParams): { startFen: string; plies: Ply[] } {
+  const fen = fenDinLink(params.get('fen'))
+  const mutari = (params.get('mutari') ?? '').split(',').filter(Boolean)
+  if (fen && mutari.length > 0) {
+    try {
+      const start = fenDinLink(params.get('start')) ?? START_FEN
+      const game = new Chess(start)
+      const plies: Ply[] = []
+      for (const uci of mutari) {
+        const mv = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' })
+        plies.push({ san: mv.san, from: mv.from, to: mv.to, fen: game.fen() })
+      }
+      if (aceeasiPozitie(game.fen(), fen)) return { startFen: start, plies }
+    } catch {
+      // Mutare ilegală în şir: rămâne doar poziţia.
+    }
+  }
+  return { startFen: fen ?? START_FEN, plies: [] }
+}
+
+/**
+ * Sub adâncimea asta, „înainte" nu joacă mutarea motorului: primele rezultate
+ * vin după o fracţiune de secundă şi se schimbă des. La 12 sunt deja stabile.
+ */
+const ADANCIME_PENTRU_INAINTE = 12
 const MULTI_PV = 3
 // 16, nu 20: motorul rulează pe un singur fir în browser, iar la 20 o căutare
 // ţine zeci de secunde — timp în care fiecare mutare aşteaptă oprirea celei
@@ -114,9 +152,10 @@ export function AnalysisPage() {
   // poziţia"), cu `?fen=` şi `?orientare=negru`. Citite o singură dată, la
   // deschidere: după aceea poziţia de plecare e a paginii, nu a linkului.
   const [searchParams] = useSearchParams()
-  const [startFen] = useState(() => fenDinLink(searchParams.get('fen')) ?? START_FEN)
-  const [plies, setPlies] = useState<Ply[]>([])
-  const [cursor, setCursor] = useState(0)          // 0 = poziţia de plecare
+  const [deschidere] = useState(() => deschidereDinLink(searchParams))
+  const startFen = deschidere.startFen
+  const [plies, setPlies] = useState<Ply[]>(deschidere.plies)
+  const [cursor, setCursor] = useState(deschidere.plies.length)   // 0 = poziţia de plecare
   const [flipped, setFlipped] = useState(() => searchParams.get('orientare') === 'negru')
   const [engineOn, setEngineOn] = useState(true)
   // Rezultatele poartă poziţia din care au ieşit. Aşa cele de la poziţia
@@ -204,13 +243,38 @@ export function AnalysisPage() {
 
   const best = lines[0]
 
+  // „Înainte" (2026-12-14): prin mutările deja făcute, iar de la ultima încolo
+  // joacă prima continuare a motorului, cea de sus din listă.
+  const mutareaMotorului = engineOn && depth >= ADANCIME_PENTRU_INAINTE ? best?.pv[0] : undefined
+  const poateInainte = cursor < plies.length || mutareaMotorului !== undefined
+  const inainte = () => {
+    if (cursor < plies.length) setCursor(cursor + 1)
+    else if (mutareaMotorului) play(mutareaMotorului.slice(0, 2), mutareaMotorului.slice(2, 4), mutareaMotorului[4])
+  }
+  const inapoi = () => setCursor(c => Math.max(0, c - 1))
+
+  // Săgeţile de la tastatură fac acelaşi lucru ca butoanele. Ascultătorul se
+  // pune o singură dată şi cheamă mereu varianta curentă a funcţiilor.
+  const taste = useRef({ inainte, inapoi })
+  useEffect(() => { taste.current = { inainte, inapoi } })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable="true"]')) return
+      if (e.key === 'ArrowLeft') { e.preventDefault(); taste.current.inapoi() }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); taste.current.inainte() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   return (
     <div className="space-y-4">
       {/* Titlul stă în bara shell-ului; aici rămâne doar subtitlul */}
       <p className="text-sm text-[#6B6B6B]">
-        Mută liber, pentru ambele culori. Motorul evaluează pe loc și îți arată
-        primele trei continuări — poți verifica „dar dacă jucam aici?" fără să
-        pierzi o partidă ca să afli.
+        Analiza poziției de pe tablă. Cifra arată cine stă mai bine: cu plus,
+        albul; cu minus, negrul. Cu cât e mai departe de zero, cu atât avantajul
+        e mai mare. Prima continuare din listă e cea mai bună mutare pentru cine
+        e la mutare.
       </p>
 
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start">
@@ -240,10 +304,14 @@ export function AnalysisPage() {
             <NavBtn label="La început" onClick={() => setCursor(0)} disabled={cursor === 0}>
               <SkipBack className="h-4 w-4" />
             </NavBtn>
-            <NavBtn label="Înapoi" onClick={() => setCursor(c => Math.max(0, c - 1))} disabled={cursor === 0}>
+            <NavBtn label="Înapoi" onClick={inapoi} disabled={cursor === 0}>
               <ChevronLeft className="h-4 w-4" />
             </NavBtn>
-            <NavBtn label="Înainte" onClick={() => setCursor(c => Math.min(plies.length, c + 1))} disabled={cursor >= plies.length}>
+            <NavBtn
+              label={cursor < plies.length ? 'Înainte' : 'Joacă cea mai bună mutare a motorului'}
+              onClick={inainte}
+              disabled={!poateInainte}
+            >
               <ChevronRight className="h-4 w-4" />
             </NavBtn>
             <NavBtn label="La final" onClick={() => setCursor(plies.length)} disabled={cursor >= plies.length}>
