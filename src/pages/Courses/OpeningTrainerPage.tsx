@@ -271,7 +271,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   /** Mini-tabla de la începutul capitolului stă în afara balonului doar unde are loc. */
   const [coloanaDreapta, setColoanaDreapta] = useState<HTMLDivElement | null>(null)
   // 16px distanţa + 160px mini-tabla + 8px aer până la marginea paginii.
-  const miniInAfara = useLocInDreapta(coloanaDreapta, 16 + 160 + 8)
+  const locInDreapta = useLocInDreapta(coloanaDreapta)
 
   // Calea către exerciţiu, scrisă o singură dată. Era scrisă în două locuri, iar
   // unul dintre ele uitase capcanele: butonul „Pe cont propriu" de la capătul
@@ -328,6 +328,11 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   // Rândul cu tabla şi panoul: din el se calculează latura tablei (vezi useLaturaTablei).
   const [randTabla, setRandTabla] = useState<HTMLDivElement | null>(null)
   const latura = useLaturaTablei(randTabla)
+  // Mini-tabla din afara balonului: cam 42% din tabla mare (cât a desenat
+  // utilizatorul pe 2026-12-14), cât încape în dreapta — 16px distanţă faţă de
+  // balon şi 8px aer până la marginea paginii. Sub 160px nu mai iese din balon.
+  const latimeMini = Math.min(Math.round((latura ?? 0) * 0.42), locInDreapta - 16 - 8)
+  const miniInAfara = latimeMini >= 160
 
   /**
    * Când treci la altă variantă, greşelile, soluţia şi meniul o iau de la capăt.
@@ -1137,6 +1142,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
           <div className="absolute left-full top-12 ml-4">
             <MiniTablaVarianta
               className=""
+              latime={latimeMini}
               mutari={inceput.mutari}
               cheie={inceput.cheie}
               orientare={line.user_color === 'white' ? 'white' : 'black'}

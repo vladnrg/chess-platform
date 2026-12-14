@@ -56,8 +56,10 @@ function stilUltima(mutari: string[], pas: number, cheie: number | null) {
  * deschide mărită, cu mutările scrise şi butoane de derulare.
  */
 export function MiniTablaVarianta({
-  mutari, cheie = null, orientare, titlu, className = 'float-right mb-2 ml-3',
+  mutari, cheie = null, orientare, titlu, className = 'float-right mb-2 ml-3', latime,
 }: {
+  /** Lăţimea în pixeli; fără ea, 160 (w-40). */
+  latime?: number
   mutari: string[]
   /** Indexul mutării cheie din `mutari`, colorată violet; null = niciuna. */
   cheie?: number | null
@@ -87,6 +89,7 @@ export function MiniTablaVarianta({
         aria-label="Măreşte tabla cu mutările capitolului"
         title="Click ca să vezi mutările mai clar"
         className={`block w-40 cursor-zoom-in overflow-hidden rounded-md border border-[#2A2A2A] transition-colors hover:border-[#E2B340] ${className}`}
+        style={latime ? { width: latime } : undefined}
       >
         <Chessboard
           options={{
