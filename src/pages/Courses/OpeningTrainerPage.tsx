@@ -711,7 +711,8 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
     : isGuided
     ? { eticheta: 'Continuă spre exersare', href: practicePath }
     : nefacute.length > 0 && (completare || variantaAici === ultimaDinParti)
-    ? { eticheta: `Continuă: exersarea variantei ${nrInStudiu(nefacute[0])}`, href: `${inLista ? cuLista(nefacute[0]) : adresa(nefacute[0], true)}&completare=1` }
+    // Numărul din set, ca în contorul de sus („Varianta 1 din 2”).
+    ? { eticheta: `Continuă: exersarea variantei ${inLista ? nrInStudiu(nefacute[0]) : dinSet.indexOf(nefacute[0]) + 1}`, href: `${inLista ? cuLista(nefacute[0]) : adresa(nefacute[0], true)}&completare=1` }
     : !isTrap && !inLista && refacere.length === 0 && variantaAici !== dinSet[dinSet.length - 1]
     ? { eticheta: `Continuă: varianta ${nrInStudiu(dinSet[dinSet.indexOf(variantaAici) + 1])}`, href: adresa(dinSet[dinSet.indexOf(variantaAici) + 1], false) }
     : isTrap ? capitolUrmatorLink()
@@ -1070,8 +1071,8 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             )}
           </div>
 
-          {/* Rezultatul setului, al ganterei sau al pălăriei: fereastră peste
-              pagină, apoi clasamentul ligii (cerut pe 2026-12-14, ca la Chessly). */}
+          {/* Rezultatul setului, al ganterei sau al pălăriei: pagină separată,
+              pe tot ecranul, apoi clasamentul ligii (cerut pe 2026-12-14, ca la Chessly). */}
           {arataRezumat && rezultate && (
             <RezumatCapitol
               parti={partiRezumat}

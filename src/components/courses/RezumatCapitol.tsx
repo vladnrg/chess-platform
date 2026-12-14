@@ -18,7 +18,7 @@ function Inel({ perfecte, total }: { perfecte: number; total: number }) {
   const lung = 2 * Math.PI * r
   const verde = total > 0 ? (perfecte / total) * lung : 0
   return (
-    <svg viewBox="0 0 140 140" className="h-40 w-40 -rotate-90" aria-hidden="true">
+    <svg viewBox="0 0 140 140" className="h-48 w-48 -rotate-90" aria-hidden="true">
       <defs>
         <linearGradient id="inel-gresite" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#F59E0B" />
@@ -82,26 +82,26 @@ export function RezumatCapitol({
     return () => window.removeEventListener('keydown', laTasta)
   }, [onInchide])
 
-  // Fereastră peste pagină, cu restul întunecat (cerut pe 2026-12-14; pe
-  // 2026-11-26 o mutasem în pagină, citind greşit „pe un fundal negru, nu în
-  // cadrul paginii" ca pe o plângere). Click pe fundal = închide, ca să vezi tabla.
+  // Pagină separată, pe tot ecranul: cursul nu se mai vede în spate (cerut pe
+  // 2026-12-14, a doua oară în aceeaşi zi; întâi fusese fereastră peste pagină,
+  // cu tabla vizibilă, iar înainte, pe 2026-11-26, în coloana din dreapta).
+  // X-ul (sau Escape) te întoarce la tablă, ca s-o priveşti.
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4" onClick={onInchide}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={pas === 'rezultat' ? 'Rezultatul exersărilor' : 'Clasamentul ligii tale'}
-        className="relative my-auto w-full max-w-sm rounded-2xl border border-[#2A2A2A] bg-[#161616] px-6 pb-6 pt-8 text-center shadow-2xl"
-        onClick={e => e.stopPropagation()}
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={pas === 'rezultat' ? 'Rezultatul exersărilor' : 'Clasamentul ligii tale'}
+      className="fixed inset-0 z-50 flex justify-center overflow-y-auto bg-[#0A0A0A] px-4 py-16"
+    >
+      <button
+        type="button"
+        onClick={onInchide}
+        aria-label="Închide şi priveşte tabla"
+        className="fixed right-4 top-4 rounded-lg p-2 text-[#6B6B6B] transition-colors hover:bg-[#1F1F1F] hover:text-[#F0F0F0]"
       >
-        <button
-          type="button"
-          onClick={onInchide}
-          aria-label="Închide şi priveşte tabla"
-          className="absolute right-3 top-3 text-[#6B6B6B] transition-colors hover:text-[#F0F0F0]"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        <X className="h-6 w-6" />
+      </button>
+      <div className="relative my-auto w-full max-w-md text-center">
 
         {pas === 'liga' ? (
           <>
@@ -111,7 +111,7 @@ export function RezumatCapitol({
             </Button>
           </>
         ) : (<>
-        <div className="relative mx-auto h-40 w-40">
+        <div className="relative mx-auto h-48 w-48">
           <Inel perfecte={perfecte} total={facute.length} />
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="flex items-center gap-1.5 font-display text-2xl font-bold text-[#F0F0F0]">
@@ -123,7 +123,7 @@ export function RezumatCapitol({
           </div>
         </div>
 
-        <h2 className="mt-5 font-display text-xl font-semibold text-[#F0F0F0]">{mesaj.titlu}</h2>
+        <h2 className="mt-6 font-display text-2xl font-semibold text-[#F0F0F0]">{mesaj.titlu}</h2>
         <p className="mt-1 text-sm text-[#A0A0A0]">{mesaj.text}</p>
 
         <div className="mt-5 flex justify-center gap-2">
