@@ -138,3 +138,17 @@ prinde predările, nu şi mutările la fel de bune dar fără noimă: la primul 
 cursei, toate cele patru mutări legale sunt mat în −13, deci pentru el a-şi
 plimba regele şi a-şi împinge pionul sunt acelaşi lucru. Aia rămâne judecata
 celui care scrie lecţia.
+
+## Ce acoperă `sageti-de-final.mjs`
+
+```
+node scripts/verificari/sageti-de-final.mjs
+```
+
+Regula din 2026-12-14: mutările numite în textul de final al unei variante
+(ideile de după deschidere) se văd şi ca săgeţi pe tablă, verde pentru ale tale,
+roşu pentru răspunsul adversarului. Verificarea citeşte toate finalurile din
+baza reală (`opening_lines`, `variante`, `middlegame_plans`) şi semnalează
+textele care numesc mutări, dar n-au `final_arrows`. Cu un fişier ca argument,
+scrie acolo şi săgeţile propuse, ca bază pentru o migrare. Citirea e automată:
+săgeţile propuse se citesc înainte de a fi scrise (vezi migrarea 162).
