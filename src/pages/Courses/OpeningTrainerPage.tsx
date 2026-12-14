@@ -14,6 +14,7 @@ import { CULORI_SAGETI, OPTIUNI_SAGETI, ULTIMA_MUTARE } from '@/lib/sageti'
 import { adresaEtapei, etapeCapitol, incadrareDin, nodVarianta, ordoneazaPeNivel, procentMasurat, studiiLinie, variantaleSetului } from '@/lib/capitole-curs'
 import { introCapitol, mutariMiniTabla } from '@/lib/intro-capitol'
 import { MiniTablaVarianta } from '@/components/chess/MiniTablaVarianta'
+import { useLocInDreapta } from '@/hooks/useLocInDreapta'
 import { RezumatCapitol } from '@/components/courses/RezumatCapitol'
 import { salveazaVarianta, type RezultatCapitol } from '@/lib/rezultat-capitol'
 import { incarcaLinie, type TrainerLine } from '@/lib/trainer-line'
@@ -267,6 +268,10 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   /** Rezultatul capitolului, setat la capătul unei exersări; închis = fereastra ascunsă. */
   const [rezultate, setRezultate] = useState<RezultatCapitol | null>(null)
   const [rezumatInchis, setRezumatInchis] = useState(false)
+  /** Mini-tabla de la începutul capitolului stă în afara balonului doar unde are loc. */
+  const [coloanaDreapta, setColoanaDreapta] = useState<HTMLDivElement | null>(null)
+  // 16px distanţa + 160px mini-tabla + 8px aer până la marginea paginii.
+  const miniInAfara = useLocInDreapta(coloanaDreapta, 16 + 160 + 8)
 
   // Calea către exerciţiu, scrisă o singură dată. Era scrisă în două locuri, iar
   // unul dintre ele uitase capcanele: butonul „Pe cont propriu" de la capătul
@@ -876,13 +881,15 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             ? <BookOpen className="h-4 w-4 flex-shrink-0 text-[#E2B340]" />
             : <Dumbbell className="h-4 w-4 flex-shrink-0 text-[#E2B340]" />}
           <p className="min-w-0 flex-1 truncate text-sm font-semibold text-[#E2B340]">
-            {/* Numele etapelor, cerute pe 2026-11-23: „Studiu" şi „Practică pe baza studiului". */}
-            {/* Din 2026-11-26, o variantă pe etapă: studiul ei, apoi exersarea ei. */}
+            {/* Din 2026-12-14, numărătoarea e a setului curent, ca „Variation 1 of 2" la
+                Chessly: „Varianta 1 din 2" când setul are două variante (patru segmente
+                în bară), „Varianta 1 din 1" când are una (două segmente) — nu din toate
+                variantele studiului. Capcanele păstrează doar numele etapei. */}
             {isTrap && 'Capcana: '}
             {studiiCap.length > 1 && `Studiul ${indexStudiu + 1} · `}
             {inLista
               ? `${etapaAici?.tip === 'test' ? 'Verificarea studiului' : 'Recapitulare'} · Exersarea ${lista.indexOf(variantaAici) + 1} din ${lista.length}`
-              : <>{studiulAici.variante.length > 1 && `Varianta ${nrInStudiu(variantaAici)} din ${studiulAici.variante.length}: `}{isGuided ? 'Studiu' : 'Practică pe baza studiului'}</>}
+              : <>{!isTrap && `Varianta ${Math.max(0, dinSet.indexOf(variantaAici)) + 1} din ${dinSet.length}: `}{isGuided ? 'Studiu' : 'Practică pe baza studiului'}</>}
           </p>
           {!isGuided && !gata && (
             <button
@@ -1005,7 +1012,8 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             înălţimea ei să nu influenţeze niciodată dimensiunea tablei.
             Ca la Chessly, are doar două lucruri: navigarea şi balonul. Progresul
             şi alegerea modului au urcat în antet. */}
-        <div className="min-h-0 shrink-0 space-y-3 overflow-y-auto lg:w-[21rem]">
+        <div ref={setColoanaDreapta} className="relative flex min-h-0 shrink-0 flex-col lg:w-[21rem]">
+        <div className="min-h-0 space-y-3 overflow-y-auto lg:flex-1">
           {/* Navigarea, mereu sus — şi la poziţia de start, unde e doar stinsă. */}
           <div className="flex items-center gap-1.5">
             {([
@@ -1075,15 +1083,18 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
           {(!priveste || recapitulare) && (balon.length > 0 || inceput) && (
             <div className="space-y-3 rounded-lg border border-[rgba(226,179,64,0.35)] bg-[rgba(226,179,64,0.07)] p-4">
               {/* `flow-root`: blocul îşi cuprinde mini-tabla aşezată la dreapta
-                  textului, iar textul de după el începe sub ea, nu lângă ea. */}
+                  textului, iar textul de după el începe sub ea, nu lângă ea.
+                  Aici stă doar pe ecranele unde nu are loc în afara balonului. */}
               {inceput && (
                 <div className="flow-root space-y-3">
-                  <MiniTablaVarianta
-                    mutari={inceput.mutari}
-                    cheie={inceput.cheie}
-                    orientare={line.user_color === 'white' ? 'white' : 'black'}
-                    titlu={line.variation_name}
-                  />
+                  {!miniInAfara && (
+                    <MiniTablaVarianta
+                      mutari={inceput.mutari}
+                      cheie={inceput.cheie}
+                      orientare={line.user_color === 'white' ? 'white' : 'black'}
+                      titlu={line.variation_name}
+                    />
+                  )}
                   {inceput.paragrafe.map((paragraf, i) => (
                     <p key={`inceput-${i}`} className="text-[15px] leading-relaxed text-[#E8E8E8]">{paragraf}</p>
                   ))}
@@ -1107,6 +1118,24 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             </div>
           )}
 
+        </div>
+
+        {/* Pe ecran lat, mini-tabla stă în afara balonului, la dreapta lui, cu
+            marginea de sus la nivelul balonului (cerut pe 2026-12-14: în balon
+            înghesuia primele rânduri ale textului într-o coloană îngustă).
+            Aşezată absolut, nu mută tabla mare când apare sau dispare. O singură
+            mini-tablă pe pagină: una ascunsă cu CSS ar cădea la animarea pieselor. */}
+        {inceput && miniInAfara && (
+          <div className="absolute left-full top-12 ml-4">
+            <MiniTablaVarianta
+              className=""
+              mutari={inceput.mutari}
+              cheie={inceput.cheie}
+              orientare={line.user_color === 'white' ? 'white' : 'black'}
+              titlu={line.variation_name}
+            />
+          </div>
+        )}
         </div>
       </div>
 
