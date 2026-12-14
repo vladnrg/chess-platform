@@ -1051,8 +1051,8 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             )}
           </div>
 
-          {/* Rezultatul setului, al ganterei sau al pălăriei stă în pagină, lângă
-              tablă, nu peste ea pe fundal negru (cerut pe 2026-11-26). */}
+          {/* Rezultatul setului, al ganterei sau al pălăriei: fereastră peste
+              pagină, apoi clasamentul ligii (cerut pe 2026-12-14, ca la Chessly). */}
           {arataRezumat && rezultate && (
             <RezumatCapitol
               parti={partiRezumat}

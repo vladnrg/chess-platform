@@ -1,7 +1,9 @@
-import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
-import { BookOpen, Clock, RotateCcw, Target, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
+import { BookOpen, ChevronRight, Clock, RotateCcw, Target, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { ClasamentLiga } from '@/components/leagues/ClasamentLiga'
 import { formatDurata, type RezultatCapitol } from '@/lib/rezultat-capitol'
 
 /** Verdele exersărilor perfecte şi gradientul celor greşite (portocaliu → galben). */
@@ -67,6 +69,11 @@ export function RezumatCapitol({
   const ms = facute.reduce((suma, p) => suma + rezultate[String(p)]!.ms, 0)
   const mesaj = mesajRezultat(facute.length > 0 ? perfecte / facute.length : 0)
 
+  // Doi paşi, ca la Chessly: rezultatul, apoi liga ta; „Mai departe" duce la
+  // pasul următor din curs.
+  const [pas, setPas] = useState<'rezultat' | 'liga'>('rezultat')
+  const navigate = useNavigate()
+
   useEffect(() => {
     function laTasta(e: KeyboardEvent) {
       if (e.key === 'Escape') onInchide()
@@ -75,11 +82,17 @@ export function RezumatCapitol({
     return () => window.removeEventListener('keydown', laTasta)
   }, [onInchide])
 
-  return (
+  // Fereastră peste pagină, cu restul întunecat (cerut pe 2026-12-14; pe
+  // 2026-11-26 o mutasem în pagină, citind greşit „pe un fundal negru, nu în
+  // cadrul paginii" ca pe o plângere). Click pe fundal = închide, ca să vezi tabla.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4" onClick={onInchide}>
       <div
-        role="region"
-        aria-label="Rezultatul exersărilor"
-        className="relative w-full rounded-2xl border border-[#2A2A2A] bg-[#161616] px-6 pb-6 pt-8 text-center"
+        role="dialog"
+        aria-modal="true"
+        aria-label={pas === 'rezultat' ? 'Rezultatul exersărilor' : 'Clasamentul ligii tale'}
+        className="relative my-auto w-full max-w-sm rounded-2xl border border-[#2A2A2A] bg-[#161616] px-6 pb-6 pt-8 text-center shadow-2xl"
+        onClick={e => e.stopPropagation()}
       >
         <button
           type="button"
@@ -90,6 +103,14 @@ export function RezumatCapitol({
           <X className="h-5 w-5" />
         </button>
 
+        {pas === 'liga' ? (
+          <>
+            <ClasamentLiga vecini={2} />
+            <Button className="mt-6 w-full" onClick={() => navigate(continuaHref)}>
+              Mai departe <ChevronRight className="h-4 w-4" />
+            </Button>
+          </>
+        ) : (<>
         <div className="relative mx-auto h-40 w-40">
           <Inel perfecte={perfecte} total={facute.length} />
           <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -122,17 +143,18 @@ export function RezumatCapitol({
         </div>
 
         <div className="mt-6 space-y-2">
-          <Link to={continuaHref} className="block">
-            <Button className="w-full">
-              <BookOpen className="h-4 w-4" /> Continuă învăţarea
-            </Button>
-          </Link>
+          <Button className="w-full" onClick={() => setPas('liga')}>
+            <BookOpen className="h-4 w-4" /> Continuă învăţarea
+          </Button>
           {onRefa && (
             <Button variant="secondary" className="w-full" onClick={onRefa}>
               <RotateCcw className="h-4 w-4" /> Refă exersările greşite
             </Button>
           )}
         </div>
+        </>)}
       </div>
+    </div>,
+    document.body,
   )
 }

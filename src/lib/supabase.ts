@@ -491,6 +491,19 @@ export type Database = {
           shields_left: number
         } | null
       }
+      /** Toţi membrii ligii mele, în ordinea din `my_league_standing` (migrarea 156). */
+      clasament_liga: {
+        Args: { p_week_start: string }
+        Returns: {
+          rank: number
+          user_id: string
+          username: string
+          xp: number
+          title: string | null
+          city: string | null
+          streak_days: number
+        }[]
+      }
       set_title: {
         /** `null` scoate titlul. Serverul verifică dacă e deblocat. */
         Args: { p_title: string | null }

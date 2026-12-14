@@ -40,3 +40,34 @@ export function useLeagueStanding() {
     staleTime: 60_000,
   })
 }
+
+export interface RandClasament {
+  rank: number
+  user_id: string
+  username: string
+  xp: number
+  title: string | null
+  city: string | null
+  streak_days: number
+}
+
+/**
+ * Toţi membrii ligii mele, inclusiv cei fără XP săptămâna asta, în ordinea în
+ * care se decid promovările (migrarea 156). Merge cu `useLeagueStanding`: locul
+ * de aici e acelaşi cu `rank` de acolo, deci zonele cad pe rândurile potrivite.
+ */
+export function useClasamentLiga() {
+  const { user } = useAuth()
+  const weekStart = getCurrentWeekStart().toISOString().split('T')[0]
+
+  return useQuery({
+    queryKey: ['clasament-liga', user?.id, weekStart],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('clasament_liga', { p_week_start: weekStart })
+      if (error) throw error
+      return (data ?? []) as RandClasament[]
+    },
+    enabled: !!user,
+    staleTime: 60_000,
+  })
+}
