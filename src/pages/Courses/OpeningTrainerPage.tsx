@@ -833,6 +833,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   if (state.wrongTo) squareStyles[state.wrongTo] = { backgroundColor: ULTIMA_MUTARE.la }
 
   const fenAcum = vedere ? vedere.fen : state.status === 'wrong' && state.wrongFen ? state.wrongFen : state.game.fen()
+  const adresaAnalizei = `/analiza?fen=${encodeURIComponent(fenAcum)}&orientare=${line.user_color === 'black' ? 'negru' : 'alb'}`
   const elementMeniu = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[#D0D0D0] transition-colors hover:bg-[#1C1C1C]'
 
   return (
@@ -914,8 +915,13 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
 
           {meniu && (
             <div className="absolute right-2 top-full z-40 mt-1 max-h-[70vh] w-72 overflow-y-auto rounded-xl border border-[#2A2A2A] bg-[#141414] p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.6)]">
+              {/* Analiza se deschide într-un tab nou (cerut pe 2026-12-14): în acelaşi
+                  tab, cursul dispărea şi omul nu mai ştia cum să se întoarcă la el. */}
               <Link
-                to={`/analiza?fen=${encodeURIComponent(fenAcum)}&orientare=${line.user_color === 'black' ? 'negru' : 'alb'}`}
+                to={adresaAnalizei}
+                target="_blank"
+                rel="noopener"
+                onClick={() => setMeniu(false)}
                 className={elementMeniu}
               >
                 <Search className="h-4 w-4 text-[#6B6B6B]" /> Analizează poziția
@@ -1071,7 +1077,9 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
               poziţie există „Analizează poziţia" din meniu (cerut pe 2026-11-26). */}
           {gata && !isTrap && !isGuided && !priveste && (
             <Link
-              to={`/analiza?fen=${encodeURIComponent(fenAcum)}&orientare=${line.user_color === 'black' ? 'negru' : 'alb'}`}
+              to={adresaAnalizei}
+              target="_blank"
+              rel="noopener"
               className="flex w-full items-center justify-center gap-2 rounded-lg border border-[rgba(45,212,191,0.3)] bg-[rgba(45,212,191,0.08)] px-3 py-2 text-sm font-semibold text-[#2DD4BF] transition-colors hover:bg-[rgba(45,212,191,0.14)]"
             >
               <Search className="h-4 w-4" /> Joacă mai departe în Analiză
