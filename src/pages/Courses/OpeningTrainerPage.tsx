@@ -1044,8 +1044,13 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   // din cine preia controlul (regula din 2026-11-23). Se judecă poziţia de după
   // mutarea ta, când textul devine adevărat: la „Cb6 — păzeşte d5" calul încă
   // stă pe d5 înainte să mute, dar câmpul despre care se vorbeşte e cel gol.
-  if (marcaje?.control?.length && plyMarcaje !== null) {
-    const tabla = new Chess(pozitiaLa(line, plyMarcaje + 1).fen)
+  // La final (cheia `final`, din 2026-12-15: dama de pe b3 la 10…De7+) se
+  // judecă poziţia de la capăt.
+  const fenControl = plyMarcaje !== null ? pozitiaLa(line, plyMarcaje + 1).fen
+    : !priveste && gata ? state.game.fen()
+    : null
+  if (marcaje?.control?.length && fenControl) {
+    const tabla = new Chess(fenControl)
     const culoareaMea = line.user_color === 'white' ? 'w' : 'b'
     for (const camp of marcaje.control) {
       const piesa = tabla.get(camp as Square)
@@ -1074,7 +1079,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   const adresaAnalizei = `/analiza?fen=${encodeURIComponent(fenAcum)}&orientare=${line.user_color === 'black' ? 'negru' : 'alb'}`
     + `&mutari=${mutariAcum.join(',')}`
     + (line.start_fen ? `&start=${encodeURIComponent(line.start_fen)}` : '')
-  const elementMeniu = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-[#D0D0D0] transition-colors hover:bg-[#1C1C1C]'
+  const elementMeniu = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[17.5px] text-[#D0D0D0] transition-colors hover:bg-[#1C1C1C]'
 
   return (
     // Pagina umple ecranul: antetul rămâne sus, iar tabla primeşte toată înălţimea
@@ -1102,11 +1107,11 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             <ChevronLeft className="h-4 w-4" />
           </Link>
           <div className="min-w-0">
-            <p className="truncate text-base font-bold text-[#F0F0F0]">{curs?.titlu ?? line.variation_name}</p>
-            <p className="truncate text-sm text-[#A0A0A0]">{etichetaCapitol}</p>
+            <p className="truncate text-[17.5px] font-bold text-[#F0F0F0]">{curs?.titlu ?? line.variation_name}</p>
+            <p className="truncate text-[17.5px] text-[#A0A0A0]">{etichetaCapitol}</p>
           </div>
         </div>
-        <span className={`flex-shrink-0 rounded-full border px-2 py-1 text-xs font-medium ${
+        <span className={`flex-shrink-0 rounded-full border px-2.5 py-1 text-[17.5px] font-medium ${
           line.user_color === 'white'
             ? 'border-[#F0F0F0] bg-[#F0F0F0] text-black'
             : 'border-[#3A3A3A] bg-[#141414] text-[#F0F0F0]'
@@ -1121,7 +1126,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
           {isGuided
             ? <BookOpen className="h-4 w-4 flex-shrink-0 text-[#E2B340]" />
             : <Dumbbell className="h-4 w-4 flex-shrink-0 text-[#E2B340]" />}
-          <p className="min-w-0 flex-1 truncate text-sm font-semibold text-[#E2B340]">
+          <p className="min-w-0 flex-1 truncate text-[17.5px] font-semibold text-[#E2B340]">
             {/* Din 2026-12-14, numărătoarea e a setului curent, ca „Variation 1 of 2" la
                 Chessly: „Varianta 1 din 2" când setul are două variante (patru segmente
                 în bară), „Varianta 1 din 1" când are una (două segmente) — nu din toate
@@ -1138,7 +1143,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
               type="button"
               onClick={() => { rundaImperfecta.current = true; setSolutieLa(state.plyIdx) }}
               disabled={state.status !== 'user-turn' || priveste}
-              className="flex items-center gap-1.5 rounded-md border border-[#2A2A2A] px-2.5 py-1 text-sm text-[#A0A0A0] transition-colors hover:text-[#F0F0F0] disabled:opacity-40"
+              className="flex items-center gap-1.5 rounded-md border border-[#2A2A2A] px-2.5 py-1 text-[17.5px] text-[#A0A0A0] transition-colors hover:text-[#F0F0F0] disabled:opacity-40"
             >
               <Lightbulb className="h-3.5 w-3.5" />
               Soluție
@@ -1284,7 +1289,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
               </button>
             ))}
             {gata && (
-              <span className="ml-auto flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-[#4ade80]">
+              <span className="ml-auto flex items-center gap-1 whitespace-nowrap text-[17.5px] font-semibold text-[#4ade80]">
                 <CheckCircle2 className="h-4 w-4" /> Variantă completă
               </span>
             )}
@@ -1304,11 +1309,11 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
 
           {gata && !(arataRezumat && rezultate) && (
             <div className="flex gap-2">
-              <Button variant="secondary" size="sm" onClick={resetLine}>
+              <Button variant="secondary" size="sm" className="text-[17.5px]" onClick={resetLine}>
                 <RotateCcw className="h-3.5 w-3.5" /> {isGuided ? 'Refă studiul' : 'Refă exersarea'}
               </Button>
               <Link to={urmator.href} className="flex-1">
-                <Button size="sm" className="w-full">
+                <Button size="sm" className="w-full text-[17.5px]">
                   {urmator.eticheta} <ChevronRight className="h-4 w-4" />
                 </Button>
               </Link>
@@ -1324,7 +1329,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
               to={adresaAnalizei}
               target="_blank"
               rel="noopener"
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[rgba(45,212,191,0.3)] bg-[rgba(45,212,191,0.08)] px-3 py-2 text-sm font-semibold text-[#2DD4BF] transition-colors hover:bg-[rgba(45,212,191,0.14)]"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[rgba(45,212,191,0.3)] bg-[rgba(45,212,191,0.08)] px-3 py-2 text-[17.5px] font-semibold text-[#2DD4BF] transition-colors hover:bg-[rgba(45,212,191,0.14)]"
             >
               <Search className="h-4 w-4" /> Joacă mai departe în Analiză
             </Link>
@@ -1387,7 +1392,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
                   >
                     <ChevronLeft className="h-4 w-4" />
                   </button>
-                  <span className="text-xs text-[#9A9A9A]">{nrPagina + 1} / {paginiBalon.length}</span>
+                  <span className="text-[17.5px] text-[#9A9A9A]">{nrPagina + 1} / {paginiBalon.length}</span>
                   <button
                     type="button"
                     onClick={() => mergiLaPagina(nrPagina + 1)}
@@ -1408,7 +1413,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
           {!isGuided && !gata && !priveste && greseliAici >= 3 && (
             <div className="flex items-end gap-3 pt-2">
               <CalutulOmniscient mood="encouraging" size={96} />
-              <p className="flex-1 rounded-xl rounded-bl-none border border-[rgba(74,222,128,0.35)] bg-[rgba(74,222,128,0.07)] p-3 text-sm leading-relaxed text-[#E8E8E8]">
+              <p className="flex-1 rounded-xl rounded-bl-none border border-[rgba(74,222,128,0.35)] bg-[rgba(74,222,128,0.07)] p-3 text-[17.5px] leading-relaxed text-[#E8E8E8]">
                 {indiciu(line, state.plyIdx, state.game)}
               </p>
             </div>
