@@ -35,12 +35,12 @@ import { useLaturaTablei, LATIME_PANOU, SPATIU_TABLA_PANOU } from '@/hooks/useLa
 const ANIMATIE_MS = 200
 
 /**
- * Cât aşteaptă adversarul înainte să mute. Era 600 ms; scăzut la 150 pe
- * 2026-12-15, apoi, în aceeaşi zi, urcat la 750 („trei sferturi de secundă”,
- * ca pe Chessly): în pauza asta textul vechi dispare şi apare cel al mutării
- * care urmează, iar elevul are timp să-l citească (vezi `plyBalon`).
+ * Cât aşteaptă adversarul înainte să mute. Era 600 ms; pe 2026-12-15 a trecut
+ * prin 150 şi 750, apoi s-a măsurat pe Chessly (~350 ms) şi s-a cerut „ca pe
+ * Chessly”: în pauza asta balonul lipseşte cu totul, iar textul nou apare
+ * odată cu mutarea adversarului (vezi `seGandeste`).
  */
-const ASTEPTARE_ADVERSAR_MS = 750
+const ASTEPTARE_ADVERSAR_MS = 350
 
 /** Câmpurile unei mutări făcute în avans (pre-move), ca pe Chess.com. */
 const CULOARE_PREMUTARE = 'rgba(239,68,68,0.45)'
@@ -471,11 +471,12 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   // Rândul cu tabla şi panoul: din el se calculează latura tablei (vezi useLaturaTablei).
   const [randTabla, setRandTabla] = useState<HTMLDivElement | null>(null)
   const latura = useLaturaTablei(randTabla)
-  // Mini-tabla din afara balonului: cât balonul de înalt (cerut pe 2026-12-15,
-  // „pe dimensiunea tabelului de explicaţii”), cât încape în dreapta — 16px
-  // distanţă faţă de balon şi 8px aer până la marginea paginii. Ţine minte cea
-  // mai mare înălţime a balonului din variantă, ca să nu sară de la o pagină la
-  // alta. Iese din balon doar dacă are loc de cel puţin 160px.
+  // Mini-tabla din afara balonului: cel puţin 55% din tabla mare (cerut pe
+  // 2026-12-15: „mai mari”, ca mutările să se urmărească uşor; înainte era cât
+  // balonul de înaltă), sau cât balonul, dacă acesta e mai înalt; cât încape în
+  // dreapta — 16px distanţă faţă de balon şi 8px aer până la marginea paginii.
+  // Ţine minte cea mai mare înălţime a balonului din variantă, ca să nu sară.
+  // Iese din balon doar dacă are loc de cel puţin 160px.
   const [balonEl, setBalonEl] = useState<HTMLDivElement | null>(null)
   const cheieMini = `${lineId}:${line?.variantaIndex ?? 0}`
   const [inaltimeBalon, setInaltimeBalon] = useState({ cheie: '', h: 0 })
@@ -490,7 +491,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   }, [balonEl, cheieMini])
   const locMini = locInDreapta - 16 - 8
   const inaltimeMini = inaltimeBalon.cheie === cheieMini && inaltimeBalon.h > 0 ? inaltimeBalon.h : Math.round((latura ?? 0) * 0.38)
-  const latimeMini = Math.min(inaltimeMini, locMini)
+  const latimeMini = Math.min(Math.max(inaltimeMini, Math.round((latura ?? 0) * 0.55)), locMini)
   const miniInAfara = locMini >= 160
 
   /**
@@ -905,17 +906,13 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
 
   // ── Balonul ─────────────────────────────────────────────────────────────────
   // Textul stă pe mutarea TA: înaintea ei spune ce a jucat adversarul şi ce
-  // răspunzi. Din 2026-12-15 (ca pe Chessly), textul nou apare imediat după
-  // mutarea ta, în pauza de 750 ms în care adversarul „se gândeşte”; înainte
-  // apărea abia odată cu mutarea lui. Câmpurile şi săgeţile textului aşteaptă
-  // totuşi mutarea adversarului: ele arată poziţia de după ea (`plyMarcaje`).
-  const urmatoareaATa = state.plyIdx + 1 < state.partEnd && isUserPly(state.plyIdx + 1, line.user_color, whiteMovesFirst(line))
-    ? state.plyIdx + 1
-    : null
+  // răspunzi. Ca pe Chessly (măsurat pe 2026-12-15): imediat după mutarea ta
+  // balonul dispare, iar cu mutarea adversarului revine cu textul nou, cât
+  // piesa lui încă alunecă. (O vreme, textul nou apărea chiar în pauză, înainte
+  // ca adversarul să mute; „Negrul se retrage pe c6” cu calul încă pe b4.)
+  const seGandeste = state.status === 'computer-thinking' && !priveste
   const plyBalon = state.status === 'user-turn' || state.status === 'wrong'
     ? state.plyIdx
-    : state.status === 'computer-thinking' && urmatoareaATa !== null
-    ? urmatoareaATa
     : ultimaMutareATa(line, state.plyIdx - 1)
   // Recapitularea: cu săgeţile te întorci prin poziţii, iar fiecare îşi arată
   // comentariul, câmpurile colorate şi săgeţile ei — nu pe ale mutării din
@@ -1130,7 +1127,8 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
                 în bară), „Varianta 1 din 1" când are una (două segmente) — nu din toate
                 variantele studiului. Capcanele păstrează doar numele etapei. */}
             {isTrap && 'Capcana: '}
-            {studiiCap.length > 1 && `Studiul ${indexStudiu + 1} · `}
+            {/* Numele studiului („Linia principală”), nu „Studiul 1” (cerut pe 2026-12-15). */}
+            {studiiCap.length > 1 && `${studiulAici.titlu?.trim() || `Studiul ${indexStudiu + 1}`} · `}
             {inLista
               ? `${etapaAici?.tip === 'test' ? 'Verificarea studiului' : 'Recapitulare'} · Exersarea ${lista.indexOf(variantaAici) + 1} din ${lista.length}`
               : <>{!isTrap && `Varianta ${Math.max(0, dinSet.indexOf(variantaAici)) + 1} din ${dinSet.length}: `}{isGuided ? 'Studiu' : 'Exersare'}</>}
@@ -1334,7 +1332,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
 
           {/* Balonul de comentariu: al poziţiei privite, în recapitulare; la
               exersare, cât priveşti înapoi în timpul jocului, dispare. */}
-          {(!priveste || recapitulare) && (balon.length > 0 || inceput) && (
+          {(!priveste || recapitulare) && !seGandeste && (balon.length > 0 || inceput) && (
             // Înălţimea e a textului (cerut pe 2026-12-15: balonul cu 38% din
             // tablă era prea mare pentru două rânduri). Paginile aceluiaşi text
             // stau suprapuse în aceeaşi celulă de grilă, cele nevăzute ascunse,
@@ -1423,7 +1421,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             înghesuia primele rânduri ale textului într-o coloană îngustă).
             Aşezată absolut, nu mută tabla mare când apare sau dispare. O singură
             mini-tablă pe pagină: una ascunsă cu CSS ar cădea la animarea pieselor. */}
-        {inceput && miniInAfara && (
+        {inceput && miniInAfara && !seGandeste && (
           <div className="absolute left-full top-12 ml-4">
             <MiniTablaVarianta
               className=""
