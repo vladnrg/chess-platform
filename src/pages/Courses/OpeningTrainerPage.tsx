@@ -13,7 +13,7 @@ import { supabase } from '@/lib/supabase'
 import { CULORI_SAGETI, OPTIUNI_SAGETI, ULTIMA_MUTARE } from '@/lib/sageti'
 import { adresaEtapei, etapeCapitol, incadrareDin, nodVarianta, ordoneazaPeNivel, procentMasurat, studiiLinie, variantaleSetului } from '@/lib/capitole-curs'
 import { introCapitol, mutariMiniTabla } from '@/lib/intro-capitol'
-import { MiniTablaVarianta } from '@/components/chess/MiniTablaVarianta'
+import { MiniTablaVarianta, type ZonaFereastra } from '@/components/chess/MiniTablaVarianta'
 import { useLocInDreapta } from '@/hooks/useLocInDreapta'
 import { RezumatCapitol } from '@/components/courses/RezumatCapitol'
 import { salveazaVarianta, type RezultatCapitol } from '@/lib/rezultat-capitol'
@@ -489,6 +489,17 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
     ro.observe(balonEl)
     return () => ro.disconnect()
   }, [balonEl, cheieMini])
+  // Fereastra mărită a mini-tablei acoperă tabla mare şi coloana explicaţiilor
+  // (cerut pe 2026-12-15). Pe telefon coloana stă sub tablă: atunci nimic,
+  // iar fereastra rămâne în mijlocul ecranului.
+  const [tablaEl, setTablaEl] = useState<HTMLDivElement | null>(null)
+  const zonaMini = (): ZonaFereastra | null => {
+    if (!tablaEl || !coloanaDreapta) return null
+    const t = tablaEl.getBoundingClientRect()
+    const c = coloanaDreapta.getBoundingClientRect()
+    if (c.left < t.right) return null
+    return { left: t.left, top: t.top, width: c.right - t.left, height: t.height }
+  }
   const locMini = locInDreapta - 16 - 8
   const inaltimeMini = inaltimeBalon.cheie === cheieMini && inaltimeBalon.h > 0 ? inaltimeBalon.h : Math.round((latura ?? 0) * 0.38)
   const latimeMini = Math.min(Math.max(inaltimeMini, Math.round((latura ?? 0) * 0.55)), locMini)
@@ -1229,6 +1240,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             pagina se derulează, în loc să înghesuie totul într-un ecran. */}
         <div className={`flex min-h-0 min-w-0 items-center justify-center ${latura ? 'lg:items-start' : 'flex-1'}`}>
           <div
+            ref={setTablaEl}
             className="aspect-square w-full max-w-full overflow-hidden rounded-xl border border-[#2A2A2A]"
             style={latura ? { width: latura, height: latura } : undefined}
           >
@@ -1367,6 +1379,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
                             cheie={inceput.cheie}
                             orientare={line.user_color === 'white' ? 'white' : 'black'}
                             titlu={line.variation_name}
+                            zona={zonaMini}
                           />
                         )}
                         {pag.inceput.map((paragraf, i) => (
@@ -1435,6 +1448,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
               cheie={inceput.cheie}
               orientare={line.user_color === 'white' ? 'white' : 'black'}
               titlu={line.variation_name}
+              zona={zonaMini}
             />
           </div>
         )}
