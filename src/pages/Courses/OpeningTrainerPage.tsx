@@ -800,7 +800,9 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   const umplere = (i: number) =>
     i < segmentCurent ? 100
       : i > segmentCurent ? 0
-      : (gata ? 1 : moves.length > 0 ? state.plyIdx / moves.length : 0) * 100
+      // Când priveşti înapoi cu săgeţile, segmentul curent arată mutarea la care
+      // te uiţi, nu cea până la care ai jucat.
+      : (priveste ? plyVazut / Math.max(1, moves.length) : gata ? 1 : moves.length > 0 ? state.plyIdx / moves.length : 0) * 100
 
   function capitolUrmatorLink() {
     return capitolUrmator
