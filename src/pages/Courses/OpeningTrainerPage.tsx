@@ -982,7 +982,9 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   if (mutareaVazuta) {
     sageti.push({ startSquare: mutareaVazuta.slice(0, 2), endSquare: mutareaVazuta.slice(2, 4), color: 'rgba(226,179,64,0.9)' })
   }
-  if (!priveste && gata) {
+  // Un final pe mai multe pagini poate avea săgeţile lui pe fiecare pagină
+  // (`move_marks.final.pagini`); atunci ele le înlocuiesc pe cele generale.
+  if (!priveste && gata && !marcajeBalon?.pagini?.[nrPagina]) {
     for (const s of line.final_arrows ?? []) {
       // Ideile de după deschidere sunt mutări viitoare ale tale: verde. Răspunsul
       // aşteptat al adversarului, când textul îl numeşte, e roşu (2026-12-14).
