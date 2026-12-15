@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Chess } from 'chess.js'
-import { Chessboard, type PieceDropHandlerArgs, type Arrow } from 'react-chessboard'
+import { Chessboard, type PieceDropHandlerArgs, type Arrow, type PositionDataType } from 'react-chessboard'
 import type { Square } from 'chess.js'
 import {
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCcw, CheckCircle2,
@@ -32,7 +32,39 @@ import { useLaturaTablei, LATIME_PANOU, SPATIU_TABLA_PANOU } from '@/hooks/useLa
  * de ea atârnă şi momentul în care apare explicaţia: textul despre mutarea
  * adversarului nu are ce căuta pe ecran cât timp piesa e încă în aer.
  */
-const ANIMATIE_MS = 350
+const ANIMATIE_MS = 200
+
+/**
+ * Cât aşteaptă adversarul înainte să mute. Era 600 ms; scăzut pe 2026-12-15,
+ * cerut ca să se piardă mai puţin timp în aplicaţie. Împreună cu alunecarea
+ * piesei, răspunsul vine acum în ~0,35 s, faţă de ~0,95 s.
+ */
+const ASTEPTARE_ADVERSAR_MS = 150
+
+/** Câmpurile unei mutări făcute în avans (pre-move), ca pe Chess.com. */
+const CULOARE_PREMUTARE = 'rgba(239,68,68,0.45)'
+
+/** O mutare făcută în avans, cât adversarul încă n-a mutat. */
+interface Premutare { from: string; to: string }
+
+/**
+ * Poziţia arătată cât ai mutări făcute în avans: cea reală, cu piesele tale
+ * mutate deja acolo unde le-ai pus (fără verificarea legalităţii, care se face
+ * abia când îţi vine rândul).
+ */
+function pozitieCuPremutari(fen: string, premutari: Premutare[]): PositionDataType {
+  const pozitie: PositionDataType = {}
+  for (const rand of new Chess(fen).board()) {
+    for (const p of rand) if (p) pozitie[p.square] = { pieceType: p.color + p.type.toUpperCase() }
+  }
+  for (const { from, to } of premutari) {
+    const piesa = pozitie[from]
+    if (!piesa) continue
+    delete pozitie[from]
+    pozitie[to] = piesa
+  }
+  return pozitie
+}
 
 /*
  * Regulile de culoare pentru toate cursurile de deschideri (utilizatorul,
@@ -323,6 +355,13 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
    * derularea ar fi însemnat că pierzi ce ai jucat.
    */
   const [vazut, setVazut] = useState<number | null>(null)
+  /**
+   * Mutările tale făcute în avans, cât adversarul încă n-a mutat (pre-move,
+   * cerut pe 2026-12-15). Se joacă pe rând, câte una de fiecare dată când îţi
+   * vine rândul; una greşită sau ilegală le anulează pe toate. Click dreapta
+   * pe tablă le anulează şi el.
+   */
+  const [premutari, setPremutari] = useState<Premutare[]>([])
   /** Greşelile la mutarea curentă, la exersare. La o semi-mutare nouă se numără de la zero. */
   const [greseli, setGreseli] = useState<{ ply: number; n: number }>({ ply: -1, n: 0 })
   /** La ce semi-mutare ai cerut soluţia. */
@@ -389,6 +428,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
     savedDoneRef.current = false
     inceputRunda.current = Date.now()
     rundaImperfecta.current = false
+    setPremutari([])
     if (isGuided) {
       const saved = Number(localStorage.getItem(resumeKey(line.id, stage, line.variantaIndex ?? 0)))
       setState(saved > 0 ? buildResumedState(line, saved) : buildInitialState(line))
@@ -489,11 +529,11 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
       } catch {
         // invalid move in seed data — skip silently
       }
-    }, 600)
+    }, ASTEPTARE_ADVERSAR_MS)
 
     return () => clearTimeout(timer)
     // Intenționat doar status + plyIdx: `state` conține instanța Chess, care se
-    // schimbă la fiecare mutare și ar reporni cronometrul de 600 ms al calculatorului.
+    // schimbă la fiecare mutare și ar reporni cronometrul calculatorului.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, plyIdx, line, vazut])
 
@@ -506,11 +546,20 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
     return () => clearTimeout(timer)
   }, [status])
 
-  const handlePieceDrop = useCallback(
-    ({ sourceSquare: from, targetSquare: to }: PieceDropHandlerArgs): boolean => {
+  // Cât adversarul „se gândeşte", piesa lăsată pe tablă devine o mutare în
+  // avans: se pune la coadă şi se arată acolo unde ai dus-o.
+  function handlePieceDrop({ sourceSquare: from, targetSquare: to }: PieceDropHandlerArgs): boolean {
+    if (!state || !line || !to || to === from) return false
+    // Şi cât încă ai mutări la coadă: altfel cea nouă s-ar juca înaintea lor.
+    if (vazut === null && (state.status === 'computer-thinking' || premutari.length > 0)) {
+      setPremutari(p => [...p, { from, to }])
+      return true
+    }
+    return joaca(from, to)
+  }
+
+  function joaca(from: string, to: string): boolean {
       if (!state || !line || state.status !== 'user-turn') return false
-      // Piesă lăsată în afara tablei — snap-back, nu o marcăm ca mutare greșită
-      if (!to) return false
       const moves = line.moves_uci.split(' ')
       const expected = moves[state.plyIdx]
       if (!expected) return false
@@ -558,14 +607,29 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
         ? { ...s, game: gameCopy, plyIdx: nextPly, status: nextStatus, wrongFrom: null, wrongTo: null, wrongFen: null }
         : null)
       return true
-    },
-    [state, line, isGuided]
-  )
+  }
+
+  // Mutările în avans se joacă după ce piesa adversarului a terminat de
+  // alunecat, ca să se vadă ce a mutat el. Prima se scoate din coadă; dacă nu e
+  // mutarea din variantă, coada se goleşte, iar mutarea se tratează ca oricare
+  // alta (greşeală dacă e legală, piesa înapoi dacă nu).
+  useEffect(() => {
+    if (!state || !line || state.status !== 'user-turn' || vazut !== null || premutari.length === 0) return
+    const timer = setTimeout(() => {
+      const [prima, ...rest] = premutari
+      const asteptata = line.moves_uci.split(' ')[state.plyIdx]
+      setPremutari(asteptata && prima.from + prima.to === asteptata.slice(0, 4) ? rest : [])
+      joaca(prima.from, prima.to)
+    }, ANIMATIE_MS)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, plyIdx, premutari, vazut])
 
   function resetLine() {
     if (!line) return
     setState(buildInitialState(line))
     setVazut(null)
+    setPremutari([])
     setGreseli({ ply: -1, n: 0 })
     setSolutieLa(null)
     setRezultate(null)
@@ -856,6 +920,14 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   if (state.wrongTo) squareStyles[state.wrongTo] = { backgroundColor: ULTIMA_MUTARE.la }
 
   const fenAcum = vedere ? vedere.fen : state.status === 'wrong' && state.wrongFen ? state.wrongFen : state.game.fen()
+  // Mutările făcute în avans: piesele stau deja unde le-ai pus, pe câmpuri roşii.
+  const premutariVazute = !priveste && (state.status === 'computer-thinking' || state.status === 'user-turn') ? premutari : []
+  for (const { from, to } of premutariVazute) {
+    squareStyles[from] = { ...squareStyles[from], backgroundColor: CULOARE_PREMUTARE }
+    squareStyles[to] = { ...squareStyles[to], backgroundColor: CULOARE_PREMUTARE }
+  }
+  const pozitiaTablei = premutariVazute.length > 0 ? pozitieCuPremutari(fenAcum, premutariVazute) : fenAcum
+  const culoareTa = line.user_color === 'white' ? 'w' : 'b'
   // Analiza primeşte şi mutările care au dus la poziţie (2026-12-14), ca să poţi
   // merge înapoi prin ele. O mutare greşită legală se adaugă; dacă şirul nu duce
   // exact la poziţia de pe tablă, analiza se mulţumeşte cu poziţia.
@@ -1018,9 +1090,12 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
           >
             <Chessboard
               options={{
-                position: fenAcum,
+                position: pozitiaTablei,
                 onPieceDrop: handlePieceDrop,
-                allowDragging: !priveste && state.status === 'user-turn',
+                // Şi cât mută adversarul, pentru mutările în avans; doar piesele tale.
+                allowDragging: !priveste && (state.status === 'user-turn' || state.status === 'computer-thinking'),
+                canDragPiece: ({ piece }) => piece.pieceType.startsWith(culoareTa),
+                onSquareRightClick: () => setPremutari([]),
                 boardOrientation: line.user_color === 'white' ? 'white' : 'black',
                 squareStyles,
                 // Doar cât se vede mutarea greşită: altfel tabla îşi desenează
