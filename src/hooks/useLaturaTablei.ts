@@ -8,8 +8,8 @@ import { useLayoutEffect, useState } from 'react'
  * într-un singur loc, ca paginile de curs să nu se depărteze una de alta.
  */
 
-/** Lăţimea panoului din dreapta tablei (21rem), în pixeli. */
-export const LATIME_PANOU = 336
+/** Lăţimea panoului din dreapta tablei (24rem, lărgit pe 2026-12-15 odată cu textul balonului), în pixeli. */
+export const LATIME_PANOU = 384
 /** Spaţiul dintre tablă şi panou (1rem), în pixeli. */
 export const SPATIU_TABLA_PANOU = 16
 /**

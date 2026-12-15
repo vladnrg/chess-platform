@@ -226,7 +226,8 @@ function esteLista(paragraf: string): boolean {
 }
 
 function ParagrafBalon({ text }: { text: string }) {
-  const clasa = 'text-[15px] leading-relaxed text-[#E8E8E8]'
+  // 19,5px = 130% din 15px, cât era (cerut pe 2026-12-15, la toate cursurile).
+  const clasa = 'text-[19.5px] leading-relaxed text-[#E8E8E8]'
   if (!esteLista(text)) return <p className={clasa}>{text}</p>
   const randuri = text.split('\n').map(r => r.trim()).filter(Boolean)
   const introducere = randuri.filter(r => !RAND_DE_LISTA.test(r))
@@ -1237,7 +1238,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             înălţimea ei să nu influenţeze niciodată dimensiunea tablei.
             Ca la Chessly, are doar două lucruri: navigarea şi balonul. Progresul
             şi alegerea modului au urcat în antet. */}
-        <div ref={setColoanaDreapta} className="relative flex min-h-0 shrink-0 flex-col lg:w-[21rem]">
+        <div ref={setColoanaDreapta} className="relative flex min-h-0 shrink-0 flex-col lg:w-[24rem]">
         <div className="min-h-0 space-y-3 overflow-y-auto lg:flex-1">
           {/* Navigarea, mereu sus — şi la poziţia de start, unde e doar stinsă. */}
           <div className="flex items-center gap-1.5">
@@ -1308,7 +1309,13 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
           {/* Balonul de comentariu: al poziţiei privite, în recapitulare; la
               exersare, cât priveşti înapoi în timpul jocului, dispare. */}
           {(!priveste || recapitulare) && (balon.length > 0 || inceput) && (
-            <div className="space-y-3 rounded-lg border border-[rgba(226,179,64,0.35)] bg-[rgba(226,179,64,0.07)] p-4">
+            // Înălţimea minimă: cam 42% din tablă (cerut pe 2026-12-15, „extinde
+            // căsuţa”), ca balonul să nu sară în sus şi în jos de la o mutare la
+            // alta; săgeţile paginilor stau jos (`mt-auto`).
+            <div
+              className="flex flex-col gap-3 rounded-lg border border-[rgba(226,179,64,0.35)] bg-[rgba(226,179,64,0.07)] p-4"
+              style={latura ? { minHeight: Math.round(latura * 0.42) } : undefined}
+            >
               {/* `flow-root`: blocul îşi cuprinde mini-tabla aşezată la dreapta
                   textului, iar textul de după el începe sub ea, nu lângă ea.
                   Aici stă doar pe ecranele unde nu are loc în afara balonului. */}
@@ -1332,7 +1339,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
               ))}
               {/* Săgeţile paginilor: stânga jos înapoi, dreapta jos înainte. */}
               {paginiBalon.length > 1 && (
-                <div className="flex items-center justify-between pt-1">
+                <div className="mt-auto flex items-center justify-between pt-1">
                   <button
                     type="button"
                     onClick={() => mergiLaPagina(nrPagina - 1)}
