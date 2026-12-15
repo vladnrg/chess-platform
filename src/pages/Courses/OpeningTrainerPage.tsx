@@ -185,6 +185,28 @@ function paragrafe(text: string | null | undefined): string[] {
   return (text ?? '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
 }
 
+/**
+ * Fiecare propoziţie pe rândul ei, cu spaţiu între ele (cerut pe 2026-12-15:
+ * „mai uşor de parcurs”). Se taie după . ! ? … urmate de spaţiu şi majusculă
+ * (sau cifră, ca la „3…h6 nu e…”); „6...Nxf3” şi „+0,47” rămân întregi.
+ * O exclamaţie sau o întrebare scurtă („GREŞEALA!”, „De ce?”) şi un cuvânt
+ * singur („Db6.”) stau lângă propoziţia de după, nu singure pe rând.
+ */
+const TAIETURA = /(?<=[.!?…])\s+(?=[„"(]?[A-ZĂÂÎŞŢȘȚ0-9])/u
+function propozitii(paragraf: string): string[] {
+  const rez: string[] = []
+  let tampon = ''
+  for (const bucata of paragraf.split(TAIETURA)) {
+    tampon = tampon ? `${tampon} ${bucata}` : bucata
+    const cuvinte = tampon.trim().split(/\s+/).length
+    if (cuvinte === 1 || (cuvinte <= 2 && /[!?]$/.test(tampon.trim()))) continue
+    rez.push(tampon.trim())
+    tampon = ''
+  }
+  if (tampon) rez.push(tampon.trim())
+  return rez
+}
+
 /** Prima semi-mutare a ta din variantă. */
 function primaMutareATa(line: TrainerLine): number {
   return isUserPly(0, line.user_color, whiteMovesFirst(line)) ? 0 : 1
@@ -1208,12 +1230,12 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
                       titlu={line.variation_name}
                     />
                   )}
-                  {inceput.paragrafe.map((paragraf, i) => (
+                  {inceput.paragrafe.flatMap(propozitii).map((paragraf, i) => (
                     <p key={`inceput-${i}`} className="text-[15px] leading-relaxed text-[#E8E8E8]">{paragraf}</p>
                   ))}
                 </div>
               )}
-              {balon.map((paragraf, i) => (
+              {balon.flatMap(propozitii).map((paragraf, i) => (
                 <p key={i} className="text-[15px] leading-relaxed text-[#E8E8E8]">{paragraf}</p>
               ))}
             </div>
