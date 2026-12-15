@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Chess } from 'chess.js'
@@ -226,8 +226,8 @@ function esteLista(paragraf: string): boolean {
 }
 
 function ParagrafBalon({ text }: { text: string }) {
-  // 19,5px = 130% din 15px, cât era (cerut pe 2026-12-15, la toate cursurile).
-  const clasa = 'text-[19.5px] leading-relaxed text-[#E8E8E8]'
+  // 17,5px: 130% din 15px, cât era, apoi cu 10% mai mic (cerut pe 2026-12-15).
+  const clasa = 'text-[17.5px] leading-relaxed text-[#E8E8E8]'
   if (!esteLista(text)) return <p className={clasa}>{text}</p>
   const randuri = text.split('\n').map(r => r.trim()).filter(Boolean)
   const introducere = randuri.filter(r => !RAND_DE_LISTA.test(r))
@@ -470,11 +470,27 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   // Rândul cu tabla şi panoul: din el se calculează latura tablei (vezi useLaturaTablei).
   const [randTabla, setRandTabla] = useState<HTMLDivElement | null>(null)
   const latura = useLaturaTablei(randTabla)
-  // Mini-tabla din afara balonului: cam 42% din tabla mare (cât a desenat
-  // utilizatorul pe 2026-12-14), cât încape în dreapta — 16px distanţă faţă de
-  // balon şi 8px aer până la marginea paginii. Sub 160px nu mai iese din balon.
-  const latimeMini = Math.min(Math.round((latura ?? 0) * 0.42), locInDreapta - 16 - 8)
-  const miniInAfara = latimeMini >= 160
+  // Mini-tabla din afara balonului: cât balonul de înalt (cerut pe 2026-12-15,
+  // „pe dimensiunea tabelului de explicaţii”), cât încape în dreapta — 16px
+  // distanţă faţă de balon şi 8px aer până la marginea paginii. Ţine minte cea
+  // mai mare înălţime a balonului din variantă, ca să nu sară de la o pagină la
+  // alta. Iese din balon doar dacă are loc de cel puţin 160px.
+  const [balonEl, setBalonEl] = useState<HTMLDivElement | null>(null)
+  const cheieMini = `${lineId}:${line?.variantaIndex ?? 0}`
+  const [inaltimeBalon, setInaltimeBalon] = useState({ cheie: '', h: 0 })
+  useLayoutEffect(() => {
+    if (!balonEl) return
+    const ro = new ResizeObserver(() => {
+      const h = Math.round(balonEl.getBoundingClientRect().height)
+      setInaltimeBalon(p => (p.cheie === cheieMini ? (p.h >= h ? p : { cheie: p.cheie, h }) : { cheie: cheieMini, h }))
+    })
+    ro.observe(balonEl)
+    return () => ro.disconnect()
+  }, [balonEl, cheieMini])
+  const locMini = locInDreapta - 16 - 8
+  const inaltimeMini = inaltimeBalon.cheie === cheieMini && inaltimeBalon.h > 0 ? inaltimeBalon.h : Math.round((latura ?? 0) * 0.38)
+  const latimeMini = Math.min(inaltimeMini, locMini)
+  const miniInAfara = locMini >= 160
 
   /**
    * Când treci la altă variantă, greşelile, soluţia şi meniul o iau de la capăt.
@@ -1238,7 +1254,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             înălţimea ei să nu influenţeze niciodată dimensiunea tablei.
             Ca la Chessly, are doar două lucruri: navigarea şi balonul. Progresul
             şi alegerea modului au urcat în antet. */}
-        <div ref={setColoanaDreapta} className="relative flex min-h-0 shrink-0 flex-col lg:w-[24rem]">
+        <div ref={setColoanaDreapta} className="relative flex min-h-0 shrink-0 flex-col lg:w-[346px]">
         <div className="min-h-0 space-y-3 overflow-y-auto lg:flex-1">
           {/* Navigarea, mereu sus — şi la poziţia de start, unde e doar stinsă. */}
           <div className="flex items-center gap-1.5">
@@ -1309,12 +1325,13 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
           {/* Balonul de comentariu: al poziţiei privite, în recapitulare; la
               exersare, cât priveşti înapoi în timpul jocului, dispare. */}
           {(!priveste || recapitulare) && (balon.length > 0 || inceput) && (
-            // Înălţimea minimă: cam 42% din tablă (cerut pe 2026-12-15, „extinde
-            // căsuţa”), ca balonul să nu sară în sus şi în jos de la o mutare la
-            // alta; săgeţile paginilor stau jos (`mt-auto`).
+            // Înălţimea minimă: cam 38% din tablă (cerut pe 2026-12-15: „extinde
+            // căsuţa”, apoi cu 10% mai mică), ca balonul să nu sară în sus şi în
+            // jos de la o mutare la alta; săgeţile paginilor stau jos (`mt-auto`).
             <div
+              ref={setBalonEl}
               className="flex flex-col gap-3 rounded-lg border border-[rgba(226,179,64,0.35)] bg-[rgba(226,179,64,0.07)] p-4"
-              style={latura ? { minHeight: Math.round(latura * 0.42) } : undefined}
+              style={latura ? { minHeight: Math.round(latura * 0.38) } : undefined}
             >
               {/* `flow-root`: blocul îşi cuprinde mini-tabla aşezată la dreapta
                   textului, iar textul de după el începe sub ea, nu lângă ea.

@@ -244,7 +244,7 @@ export function FundamentalLessonPage({ lesson, course, nextLesson }: Props) {
         )}
 
         {/* Coloana dreaptă: cerinţa, teoria, ce spune exerciţiul, butoanele. */}
-        <div className="min-h-0 shrink-0 space-y-3 overflow-y-auto lg:w-[24rem]">
+        <div className="min-h-0 shrink-0 space-y-3 overflow-y-auto lg:w-[346px]">
           {/* Ce ai de făcut ACUM, sus, mare şi colorat.
               Stătea sub numărul exerciţiului, scrisă mic şi gri — adică exact
               lucrul de care are omul nevoie era cel mai greu de găsit din pagină. */}
