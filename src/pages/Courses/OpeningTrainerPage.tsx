@@ -35,11 +35,12 @@ import { useLaturaTablei, LATIME_PANOU, SPATIU_TABLA_PANOU } from '@/hooks/useLa
 const ANIMATIE_MS = 200
 
 /**
- * Cât aşteaptă adversarul înainte să mute. Era 600 ms; scăzut pe 2026-12-15,
- * cerut ca să se piardă mai puţin timp în aplicaţie. Împreună cu alunecarea
- * piesei, răspunsul vine acum în ~0,35 s, faţă de ~0,95 s.
+ * Cât aşteaptă adversarul înainte să mute. Era 600 ms; scăzut la 150 pe
+ * 2026-12-15, apoi, în aceeaşi zi, urcat la 750 („trei sferturi de secundă”,
+ * ca pe Chessly): în pauza asta textul vechi dispare şi apare cel al mutării
+ * care urmează, iar elevul are timp să-l citească (vezi `plyBalon`).
  */
-const ASTEPTARE_ADVERSAR_MS = 150
+const ASTEPTARE_ADVERSAR_MS = 750
 
 /** Câmpurile unei mutări făcute în avans (pre-move), ca pe Chess.com. */
 const CULOARE_PREMUTARE = 'rgba(239,68,68,0.45)'
@@ -842,9 +843,11 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
     : undefined
   const segmente = inLista
     ? lista.map(v => ({ eticheta: `Exersare: varianta ${nrInStudiu(v)}`, href: cuLista(v) }))
-    : dinSet.flatMap(v => [
-        { eticheta: `Varianta ${nrInStudiu(v)}: Studiu`, href: adresa(v, false) },
-        { eticheta: `Varianta ${nrInStudiu(v)}: Practică pe baza studiului`, href: adresa(v, true) },
+    // Numărătoarea setului, ca în contorul de sus; „Exersare”, nu „Practică pe
+    // baza studiului” (cerut pe 2026-12-15).
+    : dinSet.flatMap((v, i) => [
+        { eticheta: `Varianta ${i + 1} din ${dinSet.length}: Studiu`, href: adresa(v, false) },
+        { eticheta: `Varianta ${i + 1} din ${dinSet.length}: Exersare`, href: adresa(v, true) },
       ])
   const segmentCurent = inLista
     ? lista.indexOf(variantaAici)
@@ -902,11 +905,17 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
 
   // ── Balonul ─────────────────────────────────────────────────────────────────
   // Textul stă pe mutarea TA: înaintea ei spune ce a jucat adversarul şi ce
-  // răspunzi. Textul nou apare odată cu mutarea adversarului, cât piesa lui
-  // încă alunecă (cerut pe 2026-11-23: înainte aştepta să se aşeze piesa şi
-  // părea întârziat). Până mută el, rămâne textul de dinainte.
+  // răspunzi. Din 2026-12-15 (ca pe Chessly), textul nou apare imediat după
+  // mutarea ta, în pauza de 750 ms în care adversarul „se gândeşte”; înainte
+  // apărea abia odată cu mutarea lui. Câmpurile şi săgeţile textului aşteaptă
+  // totuşi mutarea adversarului: ele arată poziţia de după ea (`plyMarcaje`).
+  const urmatoareaATa = state.plyIdx + 1 < state.partEnd && isUserPly(state.plyIdx + 1, line.user_color, whiteMovesFirst(line))
+    ? state.plyIdx + 1
+    : null
   const plyBalon = state.status === 'user-turn' || state.status === 'wrong'
     ? state.plyIdx
+    : state.status === 'computer-thinking' && urmatoareaATa !== null
+    ? urmatoareaATa
     : ultimaMutareATa(line, state.plyIdx - 1)
   // Recapitularea: cu săgeţile te întorci prin poziţii, iar fiecare îşi arată
   // comentariul, câmpurile colorate şi săgeţile ei — nu pe ale mutării din
@@ -969,7 +978,9 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   // ── Tabla: săgeţi şi câmpuri ────────────────────────────────────────────────
   // Marcajele scrise lângă textul unei mutări (câmpuri-cheie, săgeţi cu o idee)
   // se văd exact cât se vede şi textul: la învăţare şi în recapitulare.
-  const plyMarcaje = recapitulare ? plyRecapitulare : isGuided && !gata ? plyBalon : null
+  const plyMarcaje = recapitulare ? plyRecapitulare
+    : isGuided && !gata && state.status !== 'computer-thinking' ? plyBalon
+    : null
   // La final, lângă textul de final, se văd marcajele cheii `final` (cerut pe
   // 2026-12-14: câmpul ţintit din planul de după deschidere, în roz).
   const marcajeBalon = plyMarcaje !== null ? line.move_marks?.[String(plyMarcaje)]
@@ -982,7 +993,6 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   const paginiBalon = imparteInPagini(inceput?.paragrafe ?? [], balon)
   const cheieBalon = paginiBalon.map(p => [...p.inceput, ...p.balon].join(' ')).join('|')
   const nrPagina = pagina.cheie === cheieBalon ? Math.min(pagina.i, paginiBalon.length - 1) : 0
-  const paginaAici = paginiBalon[nrPagina] ?? { inceput: [], balon: [] }
   const mergiLaPagina = (i: number) => setPagina({ cheie: cheieBalon, i })
   // O pagină poate avea marcajele ei (`pagini[i]`); altfel rămân cele ale mutării.
   const marcaje = marcajeBalon?.pagini?.[nrPagina] ?? marcajeBalon
@@ -1123,7 +1133,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             {studiiCap.length > 1 && `Studiul ${indexStudiu + 1} · `}
             {inLista
               ? `${etapaAici?.tip === 'test' ? 'Verificarea studiului' : 'Recapitulare'} · Exersarea ${lista.indexOf(variantaAici) + 1} din ${lista.length}`
-              : <>{!isTrap && `Varianta ${Math.max(0, dinSet.indexOf(variantaAici)) + 1} din ${dinSet.length}: `}{isGuided ? 'Studiu' : 'Practică pe baza studiului'}</>}
+              : <>{!isTrap && `Varianta ${Math.max(0, dinSet.indexOf(variantaAici)) + 1} din ${dinSet.length}: `}{isGuided ? 'Studiu' : 'Exersare'}</>}
           </p>
           {!isGuided && !gata && (
             <button
@@ -1190,7 +1200,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
 
         <div className="flex gap-1.5">
           {segmente.map((segment, i) => (
-            <Link key={segment.href} to={segment.href} aria-label={segment.eticheta} className="flex-1 py-1.5">
+            <Link key={segment.href} to={segment.href} aria-label={segment.eticheta} title={segment.eticheta} className="flex-1 py-1.5">
               <div className="h-1.5 overflow-hidden rounded-full bg-[#2A2A2A]">
                 <div
                   className="h-full rounded-full bg-[#E2B340] transition-all duration-500"
@@ -1325,38 +1335,51 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
           {/* Balonul de comentariu: al poziţiei privite, în recapitulare; la
               exersare, cât priveşti înapoi în timpul jocului, dispare. */}
           {(!priveste || recapitulare) && (balon.length > 0 || inceput) && (
-            // Înălţimea minimă: cam 38% din tablă (cerut pe 2026-12-15: „extinde
-            // căsuţa”, apoi cu 10% mai mică), ca balonul să nu sară în sus şi în
-            // jos de la o mutare la alta; săgeţile paginilor stau jos (`mt-auto`).
+            // Înălţimea e a textului (cerut pe 2026-12-15: balonul cu 38% din
+            // tablă era prea mare pentru două rânduri). Paginile aceluiaşi text
+            // stau suprapuse în aceeaşi celulă de grilă, cele nevăzute ascunse,
+            // aşa că balonul ia înălţimea celei mai lungi şi nu sare la răsfoit.
             <div
               ref={setBalonEl}
               className="flex flex-col gap-3 rounded-lg border border-[rgba(226,179,64,0.35)] bg-[rgba(226,179,64,0.07)] p-4"
-              style={latura ? { minHeight: Math.round(latura * 0.38) } : undefined}
             >
-              {/* `flow-root`: blocul îşi cuprinde mini-tabla aşezată la dreapta
-                  textului, iar textul de după el începe sub ea, nu lângă ea.
-                  Aici stă doar pe ecranele unde nu are loc în afara balonului. */}
-              {inceput && (paginaAici.inceput.length > 0 || nrPagina === 0) && (
-                <div className="flow-root space-y-3">
-                  {!miniInAfara && nrPagina === 0 && (
-                    <MiniTablaVarianta
-                      mutari={inceput.mutari}
-                      cheie={inceput.cheie}
-                      orientare={line.user_color === 'white' ? 'white' : 'black'}
-                      titlu={line.variation_name}
-                    />
-                  )}
-                  {paginaAici.inceput.map((paragraf, i) => (
-                    <ParagrafBalon key={`inceput-${nrPagina}-${i}`} text={paragraf} />
-                  ))}
-                </div>
-              )}
-              {paginaAici.balon.map((paragraf, i) => (
-                <ParagrafBalon key={`${nrPagina}-${i}`} text={paragraf} />
-              ))}
+              {/* Textul nou apare lin (`balon-apare`): cheia se schimbă odată cu el. */}
+              <div key={cheieBalon} className="grid animate-balon-apare">
+                {paginiBalon.map((pag, p) => (
+                  <div
+                    key={p}
+                    aria-hidden={p !== nrPagina}
+                    className={`space-y-3 [grid-area:1/1] ${p === nrPagina ? '' : 'invisible'}`}
+                  >
+                    {/* `flow-root`: blocul îşi cuprinde mini-tabla aşezată la dreapta
+                        textului, iar textul de după el începe sub ea, nu lângă ea.
+                        Aici stă doar pe ecranele unde nu are loc în afara balonului,
+                        şi doar pe pagina văzută: o mini-tablă ascunsă ar strica
+                        animarea pieselor. */}
+                    {inceput && (pag.inceput.length > 0 || p === 0) && (
+                      <div className="flow-root space-y-3">
+                        {!miniInAfara && p === 0 && nrPagina === 0 && (
+                          <MiniTablaVarianta
+                            mutari={inceput.mutari}
+                            cheie={inceput.cheie}
+                            orientare={line.user_color === 'white' ? 'white' : 'black'}
+                            titlu={line.variation_name}
+                          />
+                        )}
+                        {pag.inceput.map((paragraf, i) => (
+                          <ParagrafBalon key={`inceput-${i}`} text={paragraf} />
+                        ))}
+                      </div>
+                    )}
+                    {pag.balon.map((paragraf, i) => (
+                      <ParagrafBalon key={i} text={paragraf} />
+                    ))}
+                  </div>
+                ))}
+              </div>
               {/* Săgeţile paginilor: stânga jos înapoi, dreapta jos înainte. */}
               {paginiBalon.length > 1 && (
-                <div className="mt-auto flex items-center justify-between pt-1">
+                <div className="flex items-center justify-between pt-1">
                   <button
                     type="button"
                     onClick={() => mergiLaPagina(nrPagina - 1)}

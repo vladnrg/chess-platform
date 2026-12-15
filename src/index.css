@@ -193,6 +193,17 @@ h1, h2, h3 {
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
+/* Textul nou din balonul cursurilor apare lin, în pauza dinaintea mutării
+   adversarului (2026-12-15, ca pe Chessly). */
+@keyframes balon-apare {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.animate-balon-apare { animation: balon-apare 0.3s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-balon-apare { animation: none; }
+}
+
 /* Cardurile de tactici, ieșind din cufărul deschis: vin din stânga, de unde
    stă cufărul, și se așază pe rând (întârzierea o pune componenta). */
 @keyframes iese-din-cufar {
