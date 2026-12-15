@@ -215,6 +215,38 @@ const SFARSIT_DE_PAGINA = '---'
 interface PaginaBalon { inceput: string[]; balon: string[] }
 
 /**
+ * Listă în balon (cerută pe 2026-12-15 pentru apărările negrului la Db3):
+ * un paragraf cu rânduri care încep cu „- ”. Fiecare rând de-al ei stă pe
+ * rândul lui, cu o liniuţă în faţă; rândurile fără „- ” de deasupra sunt
+ * introducerea („Negrul are trei apărări:”).
+ */
+const RAND_DE_LISTA = /^-\s+/
+function esteLista(paragraf: string): boolean {
+  return paragraf.split('\n').some(r => RAND_DE_LISTA.test(r.trim()))
+}
+
+function ParagrafBalon({ text }: { text: string }) {
+  const clasa = 'text-[15px] leading-relaxed text-[#E8E8E8]'
+  if (!esteLista(text)) return <p className={clasa}>{text}</p>
+  const randuri = text.split('\n').map(r => r.trim()).filter(Boolean)
+  const introducere = randuri.filter(r => !RAND_DE_LISTA.test(r))
+  const elemente = randuri.filter(r => RAND_DE_LISTA.test(r)).map(r => r.replace(RAND_DE_LISTA, ''))
+  return (
+    <div className={clasa}>
+      {introducere.map((r, i) => <p key={`i-${i}`}>{r}</p>)}
+      <ul className="mt-1 space-y-1">
+        {elemente.map((r, i) => (
+          <li key={i} className="flex gap-2">
+            <span aria-hidden="true" className="text-[#E2B340]">–</span>
+            <span>{r}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/**
  * Textul balonului (începutul capitolului, apoi explicaţiile) împărţit în
  * pagini: cel mult trei propoziţii pe pagină, a patra trece pe pagina
  * următoare. Un paragraf „---” rupe pagina acolo unde a ales autorul.
@@ -228,7 +260,10 @@ function imparteInPagini(inceput: string[], balon: string[]): PaginaBalon[] {
           if (grupuri[grupuri.length - 1].length > 0) grupuri.push([])
           continue
         }
-        for (const text of propozitii(paragraf)) grupuri[grupuri.length - 1].push({ text, dinInceput })
+        // O listă (rânduri care încep cu „- ”) rămâne întreagă, pe aceeaşi
+        // pagină, şi contează cât o propoziţie.
+        const bucatiParagraf = esteLista(paragraf) ? [paragraf] : propozitii(paragraf)
+        for (const text of bucatiParagraf) grupuri[grupuri.length - 1].push({ text, dinInceput })
       }
     }
   }
@@ -1286,12 +1321,12 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
                     />
                   )}
                   {paginaAici.inceput.map((paragraf, i) => (
-                    <p key={`inceput-${nrPagina}-${i}`} className="text-[15px] leading-relaxed text-[#E8E8E8]">{paragraf}</p>
+                    <ParagrafBalon key={`inceput-${nrPagina}-${i}`} text={paragraf} />
                   ))}
                 </div>
               )}
               {paginaAici.balon.map((paragraf, i) => (
-                <p key={`${nrPagina}-${i}`} className="text-[15px] leading-relaxed text-[#E8E8E8]">{paragraf}</p>
+                <ParagrafBalon key={`${nrPagina}-${i}`} text={paragraf} />
               ))}
               {/* Săgeţile paginilor: stânga jos înapoi, dreapta jos înainte. */}
               {paginiBalon.length > 1 && (
