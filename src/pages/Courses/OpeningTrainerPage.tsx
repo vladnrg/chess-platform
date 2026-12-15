@@ -207,6 +207,43 @@ function propozitii(paragraf: string): string[] {
   return rez
 }
 
+/** Câte propoziţii încap pe o pagină a balonului (regula din 2026-12-15). */
+const PROPOZITII_PE_PAGINA = 3
+/** Un paragraf doar cu asta începe o pagină nouă, oricât de puţin text e înainte. */
+const SFARSIT_DE_PAGINA = '---'
+
+interface PaginaBalon { inceput: string[]; balon: string[] }
+
+/**
+ * Textul balonului (începutul capitolului, apoi explicaţiile) împărţit în
+ * pagini: cel mult trei propoziţii pe pagină, a patra trece pe pagina
+ * următoare. Un paragraf „---” rupe pagina acolo unde a ales autorul.
+ */
+function imparteInPagini(inceput: string[], balon: string[]): PaginaBalon[] {
+  const grupuri: { text: string; dinInceput: boolean }[][] = [[]]
+  const adauga = (bucati: string[], dinInceput: boolean) => {
+    for (const bucata of bucati) {
+      for (const paragraf of bucata.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)) {
+        if (paragraf === SFARSIT_DE_PAGINA) {
+          if (grupuri[grupuri.length - 1].length > 0) grupuri.push([])
+          continue
+        }
+        for (const text of propozitii(paragraf)) grupuri[grupuri.length - 1].push({ text, dinInceput })
+      }
+    }
+  }
+  adauga(inceput, true)
+  adauga(balon, false)
+  const pagini: PaginaBalon[] = []
+  for (const grup of grupuri) {
+    for (let i = 0; i < grup.length; i += PROPOZITII_PE_PAGINA) {
+      const felie = grup.slice(i, i + PROPOZITII_PE_PAGINA)
+      pagini.push({ inceput: felie.filter(p => p.dinInceput).map(p => p.text), balon: felie.filter(p => !p.dinInceput).map(p => p.text) })
+    }
+  }
+  return pagini.length > 0 ? pagini : [{ inceput: [], balon: [] }]
+}
+
 /** Prima semi-mutare a ta din variantă. */
 function primaMutareATa(line: TrainerLine): number {
   return isUserPly(0, line.user_color, whiteMovesFirst(line)) ? 0 : 1
@@ -384,6 +421,11 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
    * pe tablă le anulează şi el.
    */
   const [premutari, setPremutari] = useState<Premutare[]>([])
+  /**
+   * Pagina balonului la care eşti, ţinută lângă textul pentru care a fost
+   * aleasă: când balonul arată alt text, se porneşte iar de la prima pagină.
+   */
+  const [pagina, setPagina] = useState<{ cheie: string; i: number }>({ cheie: '', i: 0 })
   /** Greşelile la mutarea curentă, la exersare. La o semi-mutare nouă se numără de la zero. */
   const [greseli, setGreseli] = useState<{ ply: number; n: number }>({ ply: -1, n: 0 })
   /** La ce semi-mutare ai cerut soluţia. */
@@ -876,9 +918,20 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   const plyMarcaje = recapitulare ? plyRecapitulare : isGuided && !gata ? plyBalon : null
   // La final, lângă textul de final, se văd marcajele cheii `final` (cerut pe
   // 2026-12-14: câmpul ţintit din planul de după deschidere, în roz).
-  const marcaje = plyMarcaje !== null ? line.move_marks?.[String(plyMarcaje)]
+  const marcajeBalon = plyMarcaje !== null ? line.move_marks?.[String(plyMarcaje)]
     : !priveste && gata ? line.move_marks?.final
     : undefined
+
+  // Paginile balonului (2026-12-15): cel mult trei propoziţii pe pagină, iar
+  // un paragraf „---” în text începe o pagină nouă oricând. Săgeţile de sub
+  // balon apar doar când sunt mai multe pagini.
+  const paginiBalon = imparteInPagini(inceput?.paragrafe ?? [], balon)
+  const cheieBalon = paginiBalon.map(p => [...p.inceput, ...p.balon].join(' ')).join('|')
+  const nrPagina = pagina.cheie === cheieBalon ? Math.min(pagina.i, paginiBalon.length - 1) : 0
+  const paginaAici = paginiBalon[nrPagina] ?? { inceput: [], balon: [] }
+  const mergiLaPagina = (i: number) => setPagina({ cheie: cheieBalon, i })
+  // O pagină poate avea marcajele ei (`pagini[i]`); altfel rămân cele ale mutării.
+  const marcaje = marcajeBalon?.pagini?.[nrPagina] ?? marcajeBalon
 
   const sageti: Arrow[] = []
   for (const s of marcaje?.arrows ?? []) {
@@ -1220,9 +1273,9 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
               {/* `flow-root`: blocul îşi cuprinde mini-tabla aşezată la dreapta
                   textului, iar textul de după el începe sub ea, nu lângă ea.
                   Aici stă doar pe ecranele unde nu are loc în afara balonului. */}
-              {inceput && (
+              {inceput && (paginaAici.inceput.length > 0 || nrPagina === 0) && (
                 <div className="flow-root space-y-3">
-                  {!miniInAfara && (
+                  {!miniInAfara && nrPagina === 0 && (
                     <MiniTablaVarianta
                       mutari={inceput.mutari}
                       cheie={inceput.cheie}
@@ -1230,14 +1283,38 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
                       titlu={line.variation_name}
                     />
                   )}
-                  {inceput.paragrafe.flatMap(propozitii).map((paragraf, i) => (
-                    <p key={`inceput-${i}`} className="text-[15px] leading-relaxed text-[#E8E8E8]">{paragraf}</p>
+                  {paginaAici.inceput.map((paragraf, i) => (
+                    <p key={`inceput-${nrPagina}-${i}`} className="text-[15px] leading-relaxed text-[#E8E8E8]">{paragraf}</p>
                   ))}
                 </div>
               )}
-              {balon.flatMap(propozitii).map((paragraf, i) => (
-                <p key={i} className="text-[15px] leading-relaxed text-[#E8E8E8]">{paragraf}</p>
+              {paginaAici.balon.map((paragraf, i) => (
+                <p key={`${nrPagina}-${i}`} className="text-[15px] leading-relaxed text-[#E8E8E8]">{paragraf}</p>
               ))}
+              {/* Săgeţile paginilor: stânga jos înapoi, dreapta jos înainte. */}
+              {paginiBalon.length > 1 && (
+                <div className="flex items-center justify-between pt-1">
+                  <button
+                    type="button"
+                    onClick={() => mergiLaPagina(nrPagina - 1)}
+                    disabled={nrPagina === 0}
+                    aria-label="Pagina anterioară a explicaţiei"
+                    className="rounded-md border border-[rgba(226,179,64,0.35)] p-1 text-[#E2B340] transition-colors hover:bg-[rgba(226,179,64,0.12)] disabled:opacity-30 disabled:hover:bg-transparent"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="text-xs text-[#9A9A9A]">{nrPagina + 1} / {paginiBalon.length}</span>
+                  <button
+                    type="button"
+                    onClick={() => mergiLaPagina(nrPagina + 1)}
+                    disabled={nrPagina === paginiBalon.length - 1}
+                    aria-label="Pagina următoare a explicaţiei"
+                    className="rounded-md border border-[rgba(226,179,64,0.35)] p-1 text-[#E2B340] transition-colors hover:bg-[rgba(226,179,64,0.12)] disabled:opacity-30 disabled:hover:bg-transparent"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

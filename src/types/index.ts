@@ -594,13 +594,21 @@ export type PopularitatePeRating = Partial<Record<'chesscom' | 'lichess', Record
  * care arată o idee — roşu pentru mutarea pe care n-o vrei, verde pentru
  * răspunsul tău. Se văd la învăţare şi în recapitulare, odată cu balonul.
  */
-export type MarcajeMutari = Record<string, {
+export interface MarcajTabla {
   /** Câmpuri ţintite (roz). */
   squares?: string[]
   /** Câmpuri al căror control se discută; culoarea vine din ce stă pe ele. */
   control?: string[]
   /** Mutări posibile/viitoare: `green` ale tale, `red` ale adversarului. */
   arrows?: { from: string; to: string; color?: 'red' | 'green' }[]
+}
+
+export type MarcajeMutari = Record<string, MarcajTabla & {
+  /**
+   * Marcajele fiecărei pagini a balonului (2026-12-15), când diferă: `pagini[i]`
+   * înlocuieşte marcajele mutării pe pagina i; `null` le păstrează.
+   */
+  pagini?: (MarcajTabla | null)[]
 }>
 
 export interface AssessmentResult {
