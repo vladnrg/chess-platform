@@ -152,3 +152,17 @@ baza reală (`opening_lines`, `variante`, `middlegame_plans`) şi semnalează
 textele care numesc mutări, dar n-au `final_arrows`. Cu un fişier ca argument,
 scrie acolo şi săgeţile propuse, ca bază pentru o migrare. Citirea e automată:
 săgeţile propuse se citesc înainte de a fi scrise (vezi migrarea 162).
+
+## Ce acoperă `campuri-tintite.mjs`
+
+```
+node scripts/verificari/campuri-tintite.mjs
+```
+
+Regula culorilor, lărgită pe 2026-12-15: orice câmp numit în text ca ţintit sau
+pus sub presiune („ţinteşte pionul de pe h7”, „presiune pe d4”, „pune calul de pe
+c3 sub presiune”) se vede pe tabla din dreptul textului: roz dacă stă o piesă pe
+el, albastru (control) dacă e gol. Verificarea citeşte toate textele din baza
+reală şi semnalează câmpurile nemarcate. „Ţintea” (la trecut) nu contează, iar la
+„ţinteşte calul de pe f3, cel care apără d4” se ia doar f3. Cu un fişier ca
+argument, scrie acolo propunerile, ca bază pentru o migrare (vezi migrarea 167).
