@@ -450,11 +450,10 @@ function TablaMica({ id, fen, orientare, marcaje, fenControl, culoare, mutare, s
  * dintre continuările motorului, iar la „Salvează” mutările noi intră în curs.
  *
  * Ca pe pagina de Analiză (cerut pe 2026-12-16), lângă tablă stau cele mai bune
- * trei continuări ale lui Stockfish, iar pe tablă săgeţile primelor mutări: ca
- * să ştii ce recomanzi înainte să scrii textul.
+ * trei continuări ale lui Stockfish, ca să ştii ce recomanzi înainte să scrii
+ * textul. Fără săgeţi pe tablă: încurcau (cerut tot atunci).
  */
 const ADANCIME_ANALIZA = 18
-const SAGETI_MOTOR = ['rgba(45,212,191,0.9)', 'rgba(45,212,191,0.5)', 'rgba(45,212,191,0.3)']
 
 /** Evaluarea unei linii din perspectiva albului, ca pe pagina de Analiză: „+1,9”, „M3”. */
 function evalLinie(l: EngineLine, albMuta: boolean): { text: string; culoare: string } {
@@ -509,12 +508,6 @@ function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
   }, [fen])
   const promovare = usePromovare(fen, muta)
 
-  const sageti: Arrow[] = linii
-    .map((l, i) => l.pv[0] ? { startSquare: l.pv[0].slice(0, 2), endSquare: l.pv[0].slice(2, 4), color: SAGETI_MOTOR[i] ?? SAGETI_MOTOR[2] } : null)
-    .filter((s): s is Arrow => s !== null)
-    // Prima mutare a motorului deasupra celorlalte.
-    .reverse()
-
   const salveazaCiorna = async () => {
     const pierdute = textePeste(ciorna.length)
     if (ciorna.length < despartire) {
@@ -550,8 +543,6 @@ function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
                 boardOrientation: orientare,
                 onPieceDrop: promovare.laDrop,
                 allowDragging: !promovare.asteapta && !lucreaza,
-                arrows: sageti,
-                arrowOptions: OPTIUNI_SAGETI,
                 boardStyle: { borderRadius: 4 },
                 lightSquareStyle,
                 darkSquareStyle,
