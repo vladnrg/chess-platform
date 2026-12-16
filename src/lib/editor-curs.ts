@@ -120,3 +120,87 @@ export function judecaMutarea(fenInainte: string, mutare: string, inainte: Evalu
     evalJucata: scrieEvaluarea(jucata, dupa.mate !== undefined ? -dupa.mate : undefined),
   }
 }
+
+// ── Aceeaşi poziţie, acelaşi text ───────────────────────────────────────────
+
+/**
+ * Semnătura fiecărui balon: pentru semi-mutarea adversarului `k`, poziţia de
+ * dinaintea ei, mutarea lui şi răspunsul nostru. Două variante cu aceeaşi
+ * semnătură au acelaşi balon, chiar dacă au ajuns acolo pe drumuri diferite
+ * (altă ordine a mutărilor). Ultima semi-mutare n-are răspuns: semnătură goală.
+ */
+export function semnaturiBaloane(mutari: string[]): string[] {
+  const joc = new Chess()
+  const rez: string[] = []
+  for (let k = 0; k < mutari.length; k++) {
+    const fen = joc.fen().split(' ').slice(0, 4).join(' ')
+    rez.push(k + 1 < mutari.length ? `${fen}|${mutari[k]}|${mutari[k + 1]}` : '')
+    try {
+      joc.move({ from: mutari[k].slice(0, 2), to: mutari[k].slice(2, 4), promotion: mutari[k][4] ?? 'q' })
+    } catch {
+      break
+    }
+  }
+  return rez
+}
+
+/** O variantă a capitolului (0 = linia principală), cu textele aşa cum le vede cursul. */
+export interface MembruCapitol {
+  idx: number
+  nume: string
+  mutari: string[]
+  /** Textele văzute în curs: până la despărţire ale liniei principale, de acolo ale variantei. */
+  texte: Record<string, string>
+  /** Prima semi-mutare diferită de linia principală (0 pentru linia principală). */
+  desp: number
+}
+
+/** Membrii capitolului, din datele brute (deschiderea, continuarea ei şi variantele). */
+export function membriiCapitolului(
+  deschidere: { moves_uci: string; move_explanations: Record<string, string> | null; variante: { nume: string; moves_uci: string; move_explanations?: Record<string, string> | null }[] | null },
+  continuare: { moves_uci: string | null; move_explanations: Record<string, string> | null } | null,
+): MembruCapitol[] {
+  const d = deschidere.moves_uci.split(' ').filter(Boolean)
+  const c = continuare?.moves_uci?.split(' ').filter(Boolean) ?? []
+  const texteP: Record<string, string> = { ...(deschidere.move_explanations ?? {}) }
+  if (c.length) {
+    for (const [k, t] of Object.entries(continuare?.move_explanations ?? {})) if (/^\d+$/.test(k)) texteP[String(Number(k) + d.length)] = t
+  }
+  const princ: MembruCapitol = { idx: 0, nume: 'linia principală', mutari: [...d, ...c], texte: texteP, desp: 0 }
+  const rez = [princ]
+  for (const [i, v] of (deschidere.variante ?? []).entries()) {
+    const m = v.moves_uci.split(' ').filter(Boolean)
+    const desp = prefixComun(m, princ.mutari)
+    const dinPrinc = Object.fromEntries(Object.entries(texteP).filter(([k]) => /^\d+$/.test(k) && Number(k) < desp))
+    rez.push({ idx: i + 1, nume: v.nume, mutari: m, texte: { ...dinPrinc, ...(v.move_explanations ?? {}) }, desp })
+  }
+  return rez
+}
+
+/**
+ * Ce trebuie scris în celelalte variante după ce balonul de la semi-mutarea
+ * adversarului `k` din varianta `sursa` s-a schimbat: ambele câmpuri ale
+ * balonului (al adversarului şi al nostru), oriunde apare aceeaşi semnătură.
+ * O variantă al cărei balon e încă al liniei principale (înainte de
+ * despărţire) se sare: îl primeşte prin linia principală.
+ */
+export function scrieriPentruPreluare(membri: MembruCapitol[], sursa: number, k: number): { idx: number; nume: string; cheie: string; text: string }[] {
+  const s = membri.find(m => m.idx === sursa)
+  if (!s || k < 0) return []
+  const semn = semnaturiBaloane(s.mutari)[k]
+  if (!semn) return []
+  const t1 = (s.texte[String(k)] ?? '').trim()
+  const t2 = (s.texte[String(k + 1)] ?? '').trim()
+  const rez: { idx: number; nume: string; cheie: string; text: string }[] = []
+  for (const m of membri) {
+    if (m.idx === sursa) continue
+    const semnaturi = semnaturiBaloane(m.mutari)
+    for (let k2 = 0; k2 < semnaturi.length; k2++) {
+      if (semnaturi[k2] !== semn) continue
+      if (m.idx > 0 && k2 < m.desp) continue
+      if ((m.texte[String(k2)] ?? '').trim() !== t1) rez.push({ idx: m.idx, nume: m.nume, cheie: String(k2), text: t1 })
+      if ((m.texte[String(k2 + 1)] ?? '').trim() !== t2) rez.push({ idx: m.idx, nume: m.nume, cheie: String(k2 + 1), text: t2 })
+    }
+  }
+  return rez
+}

@@ -12,7 +12,7 @@ import { useBoardTheme } from '@/hooks/useBoardTheme'
 import { usePromovare } from '@/hooks/usePromovare'
 import { CULORI_SAGETI, OPTIUNI_SAGETI } from '@/lib/sageti'
 import { Spinner } from '@/components/ui/Spinner'
-import { pozitiiVarianta, prefixComun } from '@/lib/editor-curs'
+import { membriiCapitolului, pozitiiVarianta, prefixComun, scrieriPentruPreluare } from '@/lib/editor-curs'
 import type { MarcajTabla, MarcajeMutari, OpeningLine } from '@/types'
 
 /**
@@ -158,27 +158,38 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
   const culoare = linie.user_color
   const aNoastra = useCallback((p: number) => (p % 2 === 0) === (culoare === 'white'), [culoare])
 
-  // Scrierea unui text, plus preluarea lui în variantele care trec prin aceeaşi
-  // poziţie, cu aceeaşi mutare a noastră (regula din 2026-12-14: aceeaşi
-  // poziţie, acelaşi text).
+  // Scrierea unui text, plus preluarea lui oriunde în capitol apare acelaşi
+  // balon (regula din 2026-12-14: aceeaşi poziţie, acelaşi text). Din
+  // 2026-12-16 se potrivesc poziţia, mutarea adversarului şi răspunsul nostru,
+  // nu drumul până acolo: înainte, o poziţie atinsă prin altă ordine a
+  // mutărilor rămânea cu textul vechi. Se preiau ambele câmpuri ale balonului,
+  // ca să nu rămână lângă textul nou o a doua parte veche. Datele se citesc din
+  // nou din bază după salvare, nu din pagina încărcată (care poate fi veche).
   const salveazaText = useCallback(async (varIdx: number, cheie: string, text: string) => {
-    const { error } = await supabase.rpc('editor_text', { p_linie: linie.id, p_varianta: varIdx, p_cheie: cheie, p_text: text })
-    if (error) throw new Error(error.message)
-    if (varIdx > 0 && /^\d+$/.test(cheie)) {
-      const k = Number(cheie)
-      const ale = (linie.variante?.[varIdx - 1]?.moves_uci ?? '').split(' ').filter(Boolean)
-      const preluate: string[] = []
-      for (const [j, alta] of (linie.variante ?? []).entries()) {
-        if (j + 1 === varIdx) continue
-        const m = alta.moves_uci.split(' ').filter(Boolean)
-        if (prefixComun(m, ale) < k + 2 || k < prefixComun(m, mutariPrincipale)) continue
-        const r = await supabase.rpc('editor_text', { p_linie: linie.id, p_varianta: j + 1, p_cheie: cheie, p_text: text })
-        if (!r.error) preluate.push(alta.nume)
+    const scrie = async (idx: number, c: string, t: string) => {
+      const { error } = await supabase.rpc('editor_text', { p_linie: linie.id, p_varianta: idx, p_cheie: c, p_text: t })
+      if (error) throw new Error(error.message)
+    }
+    await scrie(varIdx, cheie, text)
+    if (/^\d+$/.test(cheie)) {
+      try {
+        const [{ data: d, error: e1 }, { data: c, error: e2 }] = await Promise.all([
+          supabase.from('opening_lines').select('moves_uci, move_explanations, variante').eq('id', linie.id).single(),
+          supabase.from('middlegame_plans').select('moves_uci, move_explanations').eq('opening_line_id', linie.id).maybeSingle(),
+        ])
+        if (e1 || e2 || !d) throw new Error((e1 ?? e2)?.message ?? 'capitolul nu s-a citit')
+        const membri = membriiCapitolului(d as Parameters<typeof membriiCapitolului>[0], c as Parameters<typeof membriiCapitolului>[1])
+        const n = Number(cheie)
+        const scrieri = scrieriPentruPreluare(membri, varIdx, aNoastra(n) ? n - 1 : n)
+        for (const s of scrieri) await scrie(s.idx, s.cheie, s.text)
+        const preluate = [...new Set(scrieri.map(s => s.nume))]
+        if (preluate.length) toast.success(`Preluat şi în: ${preluate.join(', ')}`, { duration: 6000 })
+      } catch (e) {
+        toast.error(`Textul s-a salvat aici, dar nu s-a preluat în celelalte variante: ${e instanceof Error ? e.message : String(e)}`, { duration: 10000 })
       }
-      if (preluate.length) toast.success(`Preluat şi în: ${preluate.join(', ')}`, { duration: 6000 })
     }
     reincarca()
-  }, [linie, mutariPrincipale, reincarca])
+  }, [linie.id, aNoastra, reincarca])
 
   const textul = (cheie: string) => varianta.move_explanations?.[cheie] ?? ''
   // Unde stă textul unei chei: înainte de despărţire e al liniei principale.
