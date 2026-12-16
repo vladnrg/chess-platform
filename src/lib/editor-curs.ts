@@ -38,6 +38,15 @@ export function pozitiiVarianta(mutari: string[], start?: string): PozitieVarian
   return rez
 }
 
+/** Mutarea UCI `u` din poziţia `fen`, în notaţia engleză a chess.js (sau UCI, dacă e ilegală). */
+function sanBrut(fen: string, u: string): string {
+  try {
+    return new Chess(fen).move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] ?? 'q' }).san
+  } catch {
+    return u
+  }
+}
+
 /** Mutarea UCI `u` din poziţia `fen`, în notaţia românească (sau UCI, dacă e ilegală). */
 export function sanDin(fen: string, u: string): string {
   try {
@@ -123,23 +132,40 @@ export function judecaMutarea(fenInainte: string, mutare: string, inainte: Evalu
 
 // ── Aceeaşi poziţie, acelaşi text ───────────────────────────────────────────
 
+/** Un balon: semi-mutarea adversarului `k` şi răspunsul nostru de la `k + 1`. */
+export interface BalonVarianta {
+  /** Poziţia de pe tablă când se citeşte balonul (după mutarea adversarului) + mutarea lui scrisă + a noastră. */
+  semnatura: string
+  /** Perechea de mutări, fără poziţie: „De7 / Dxe7” (fără şah, care ţine de poziţie). */
+  pereche: string
+}
+
 /**
- * Semnătura fiecărui balon: pentru semi-mutarea adversarului `k`, poziţia de
- * dinaintea ei, mutarea lui şi răspunsul nostru. Două variante cu aceeaşi
- * semnătură au acelaşi balon, chiar dacă au ajuns acolo pe drumuri diferite
- * (altă ordine a mutărilor). Ultima semi-mutare n-are răspuns: semnătură goală.
+ * Baloanele fiecărei semi-mutări a adversarului (pe ultima, fără răspuns: null).
+ *
+ * Două baloane cu aceeaşi semnătură se citesc pe aceeaşi tablă, după aceeaşi
+ * mutare (scrisă la fel), înaintea aceluiaşi răspuns: au acelaşi text, chiar
+ * dacă variantele au ajuns acolo pe drumuri diferite (12…Rxe7 cu regele venit
+ * de pe e8 sau de pe f8). Aceeaşi pereche într-o poziţie diferită (11…De7
+ * 12.Dxe7+ cu regele pe e8 sau pe f8) cere adaptare: doar se sugerează.
  */
-export function semnaturiBaloane(mutari: string[]): string[] {
+export function baloaneVarianta(mutari: string[]): (BalonVarianta | null)[] {
   const joc = new Chess()
-  const rez: string[] = []
+  const rez: (BalonVarianta | null)[] = []
+  const fara = (san: string) => translateNotation(san).replace(/[+#]$/, '')
   for (let k = 0; k < mutari.length; k++) {
-    const fen = joc.fen().split(' ').slice(0, 4).join(' ')
-    rez.push(k + 1 < mutari.length ? `${fen}|${mutari[k]}|${mutari[k + 1]}` : '')
+    let mv
     try {
-      joc.move({ from: mutari[k].slice(0, 2), to: mutari[k].slice(2, 4), promotion: mutari[k][4] ?? 'q' })
+      mv = joc.move({ from: mutari[k].slice(0, 2), to: mutari[k].slice(2, 4), promotion: mutari[k][4] ?? 'q' })
     } catch {
       break
     }
+    if (k + 1 >= mutari.length) { rez.push(null); continue }
+    const fen = joc.fen().split(' ').slice(0, 4).join(' ')
+    rez.push({
+      semnatura: `${fen}|${mv.san}|${mutari[k + 1]}`,
+      pereche: `${fara(mv.san)} / ${fara(sanBrut(joc.fen(), mutari[k + 1]))}`,
+    })
   }
   return rez
 }
@@ -155,9 +181,23 @@ export interface MembruCapitol {
   desp: number
 }
 
+type VariantaBruta = { nume: string; moves_uci: string; move_explanations?: Record<string, string> | null }
+
+/** Membrii capitolului, din linia principală deja lipită (deschidere + continuare) şi variante. */
+export function membriiDin(mutariPrinc: string[], textePrinc: Record<string, string>, variante: VariantaBruta[] | null | undefined): MembruCapitol[] {
+  const rez: MembruCapitol[] = [{ idx: 0, nume: 'linia principală', mutari: mutariPrinc, texte: textePrinc, desp: 0 }]
+  for (const [i, v] of (variante ?? []).entries()) {
+    const m = v.moves_uci.split(' ').filter(Boolean)
+    const desp = prefixComun(m, mutariPrinc)
+    const dinPrinc = Object.fromEntries(Object.entries(textePrinc).filter(([k]) => /^\d+$/.test(k) && Number(k) < desp))
+    rez.push({ idx: i + 1, nume: v.nume, mutari: m, texte: { ...dinPrinc, ...(v.move_explanations ?? {}) }, desp })
+  }
+  return rez
+}
+
 /** Membrii capitolului, din datele brute (deschiderea, continuarea ei şi variantele). */
 export function membriiCapitolului(
-  deschidere: { moves_uci: string; move_explanations: Record<string, string> | null; variante: { nume: string; moves_uci: string; move_explanations?: Record<string, string> | null }[] | null },
+  deschidere: { moves_uci: string; move_explanations: Record<string, string> | null; variante: VariantaBruta[] | null },
   continuare: { moves_uci: string | null; move_explanations: Record<string, string> | null } | null,
 ): MembruCapitol[] {
   const d = deschidere.moves_uci.split(' ').filter(Boolean)
@@ -166,40 +206,63 @@ export function membriiCapitolului(
   if (c.length) {
     for (const [k, t] of Object.entries(continuare?.move_explanations ?? {})) if (/^\d+$/.test(k)) texteP[String(Number(k) + d.length)] = t
   }
-  const princ: MembruCapitol = { idx: 0, nume: 'linia principală', mutari: [...d, ...c], texte: texteP, desp: 0 }
-  const rez = [princ]
-  for (const [i, v] of (deschidere.variante ?? []).entries()) {
-    const m = v.moves_uci.split(' ').filter(Boolean)
-    const desp = prefixComun(m, princ.mutari)
-    const dinPrinc = Object.fromEntries(Object.entries(texteP).filter(([k]) => /^\d+$/.test(k) && Number(k) < desp))
-    rez.push({ idx: i + 1, nume: v.nume, mutari: m, texte: { ...dinPrinc, ...(v.move_explanations ?? {}) }, desp })
-  }
-  return rez
+  return membriiDin([...d, ...c], texteP, deschidere.variante)
+}
+
+/** Textul întreg al balonului `k` (cele două câmpuri, ca paragrafe). */
+export function textBalon(m: MembruCapitol, k: number): string {
+  return [m.texte[String(k)], m.texte[String(k + 1)]].map(t => (t ?? '').trim()).filter(Boolean).join('\n\n')
 }
 
 /**
  * Ce trebuie scris în celelalte variante după ce balonul de la semi-mutarea
  * adversarului `k` din varianta `sursa` s-a schimbat: ambele câmpuri ale
- * balonului (al adversarului şi al nostru), oriunde apare aceeaşi semnătură.
- * O variantă al cărei balon e încă al liniei principale (înainte de
- * despărţire) se sare: îl primeşte prin linia principală.
+ * balonului, oriunde apare aceeaşi semnătură. O variantă al cărei balon e încă
+ * al liniei principale (înainte de despărţire) se sare: îl primeşte prin ea.
  */
 export function scrieriPentruPreluare(membri: MembruCapitol[], sursa: number, k: number): { idx: number; nume: string; cheie: string; text: string }[] {
   const s = membri.find(m => m.idx === sursa)
   if (!s || k < 0) return []
-  const semn = semnaturiBaloane(s.mutari)[k]
+  const semn = baloaneVarianta(s.mutari)[k]?.semnatura
   if (!semn) return []
   const t1 = (s.texte[String(k)] ?? '').trim()
   const t2 = (s.texte[String(k + 1)] ?? '').trim()
   const rez: { idx: number; nume: string; cheie: string; text: string }[] = []
   for (const m of membri) {
     if (m.idx === sursa) continue
-    const semnaturi = semnaturiBaloane(m.mutari)
-    for (let k2 = 0; k2 < semnaturi.length; k2++) {
-      if (semnaturi[k2] !== semn) continue
+    const baloane = baloaneVarianta(m.mutari)
+    for (let k2 = 0; k2 < baloane.length; k2++) {
+      if (baloane[k2]?.semnatura !== semn) continue
       if (m.idx > 0 && k2 < m.desp) continue
       if ((m.texte[String(k2)] ?? '').trim() !== t1) rez.push({ idx: m.idx, nume: m.nume, cheie: String(k2), text: t1 })
       if ((m.texte[String(k2 + 1)] ?? '').trim() !== t2) rez.push({ idx: m.idx, nume: m.nume, cheie: String(k2 + 1), text: t2 })
+    }
+  }
+  return rez
+}
+
+/**
+ * Sugestiile pentru balonul `k` din varianta `sursa`: aceeaşi pereche de
+ * mutări în altă poziţie, cu alt text. Nu se preiau singure, fiindcă un text
+ * poate deveni fals („acoperă şahul” unde nu e şah); se aleg cu un clic.
+ */
+export function sugestiiPereche(membri: MembruCapitol[], sursa: number, k: number): { nume: string; text: string }[] {
+  const s = membri.find(m => m.idx === sursa)
+  const b = s ? baloaneVarianta(s.mutari)[k] : null
+  if (!s || !b) return []
+  const alAcesta = textBalon(s, k)
+  const vazute = new Set<string>([alAcesta])
+  const rez: { nume: string; text: string }[] = []
+  for (const m of membri) {
+    if (m.idx === sursa) continue
+    const baloane = baloaneVarianta(m.mutari)
+    for (let k2 = 0; k2 < baloane.length; k2++) {
+      const alt = baloane[k2]
+      if (!alt || alt.pereche !== b.pereche || alt.semnatura === b.semnatura) continue
+      const text = textBalon(m, k2)
+      if (!text || vazute.has(text)) continue
+      vazute.add(text)
+      rez.push({ nume: m.idx === 0 ? 'Linia principală' : m.nume, text })
     }
   }
   return rez

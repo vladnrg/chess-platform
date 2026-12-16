@@ -12,7 +12,7 @@ import { useBoardTheme } from '@/hooks/useBoardTheme'
 import { usePromovare } from '@/hooks/usePromovare'
 import { CULORI_SAGETI, OPTIUNI_SAGETI } from '@/lib/sageti'
 import { Spinner } from '@/components/ui/Spinner'
-import { membriiCapitolului, pozitiiVarianta, prefixComun, scrieriPentruPreluare } from '@/lib/editor-curs'
+import { baloaneVarianta, membriiCapitolului, membriiDin, pozitiiVarianta, prefixComun, scrieriPentruPreluare, sugestiiPereche } from '@/lib/editor-curs'
 import type { MarcajTabla, MarcajeMutari, OpeningLine } from '@/types'
 
 /**
@@ -153,6 +153,7 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
   const { linie, principala, varianta } = date
   const mutari = useMemo(() => varianta.moves_uci.split(' ').filter(Boolean), [varianta.moves_uci])
   const mutariPrincipale = useMemo(() => principala.moves_uci.split(' ').filter(Boolean), [principala.moves_uci])
+  const membri = useMemo(() => membriiDin(mutariPrincipale, principala.move_explanations ?? {}, linie.variante), [mutariPrincipale, principala.move_explanations, linie.variante])
   const despartire = v > 0 ? prefixComun(mutari, mutariPrincipale) : 0
   const pozitii = useMemo(() => pozitiiVarianta(mutari), [mutari])
   const culoare = linie.user_color
@@ -240,6 +241,17 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
   const cheieAdv = kAdv >= 0 ? String(kAdv) : String(p)
   const prop = eFinal ? v : proprietar(Number(cheieAdv))
   const textPropriu = !eFinal && kAdv >= 0 && textul(String(p)) ? textul(String(p)) : null
+  const pereche = !eFinal && kAdv >= 0 ? baloaneVarianta(mutari)[kAdv]?.pereche : undefined
+  const sugestii = !eFinal && kAdv >= 0 ? sugestiiPereche(membri, v, kAdv) : []
+  const folosesteSugestia = async (text: string) => {
+    try {
+      // Întâi a doua parte (dacă mai e una), ca preluarea să copieze balonul întreg.
+      if (textPropriu !== null) await salveazaText(proprietar(p), String(p), '')
+      await salveazaText(proprietar(kAdv), cheieAdv, text)
+    } catch (e) {
+      toast.error(`Nu s-a salvat: ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
   const titlu = eFinal ? 'Finalul variantei' : `${kAdv >= 0 ? `${pozitii[kAdv].numerotat} / ` : ''}${pozitii[p].numerotat}`
 
   return (
@@ -318,6 +330,22 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
                 salveaza={t => salveazaText(proprietar(p), String(p), t)}
               />
             </>
+          )}
+          {sugestii.length > 0 && (
+            <div className="space-y-2 rounded-md border border-[#2A2A2A] bg-[#0E0E0E] p-2.5">
+              <p className="text-xs text-[#A0A0A0]">
+                Aceleaşi mutări ({pereche}) apar şi într-o poziţie puţin diferită. Textul nu s-a preluat singur, fiindcă s-ar putea să nu mai fie adevărat aici; îl poţi folosi cu un clic şi apoi îl adaptezi.
+              </p>
+              {sugestii.map(s => (
+                <div key={s.nume + s.text} className="border-t border-[#2A2A2A] pt-2">
+                  <p className="text-xs text-[#6B6B6B]">{s.nume}</p>
+                  <p className="mt-0.5 whitespace-pre-line text-sm text-[#C8C8C8]">{s.text}</p>
+                  <button onClick={() => { void folosesteSugestia(s.text) }} className="mt-1.5 rounded-md border border-[#2A2A2A] px-2.5 py-1 text-xs text-[#E8E8E8] hover:bg-[#1C1C1C]">
+                    Foloseşte textul acesta
+                  </button>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       </div>
