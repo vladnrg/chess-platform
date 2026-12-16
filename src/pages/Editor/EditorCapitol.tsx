@@ -308,9 +308,6 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
               />
             </>
           )}
-          <p className="pt-2 text-xs text-[#707070]">
-            Textul se salvează când ieşi din câmp. Un paragraf „---” începe o pagină nouă.
-          </p>
         </div>
       </div>
 
