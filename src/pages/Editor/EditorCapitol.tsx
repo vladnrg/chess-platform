@@ -590,7 +590,14 @@ function Prelungire({ mutari, orientare, despartire, areFinal, textePeste, salve
     }
     // Regula din 2026-12-16: finalul descria capătul vechi, deci la mutări noi se şterge
     // (funcţia editor_mutari, migrarea 193) şi se scrie din nou pentru poziţia nouă.
+    // O mutare înlocuită la mijloc (de exemplu, un clic pe o linie a motorului după ce
+    // ai dat înapoi): textele scrise pentru mutările vechi nu s-ar mai potrivi.
+    const d = prefixComun(ciorna, mutari)
+    const inlocuite = d < mutari.length && d < ciorna.length
+      ? [`Atenţie: nu doar adaugi mutări la capăt, ci schimbi linia de la ${pozitii[d].numerotat} (înainte era ${pozitiiVarianta(mutari)[d].numerotat}). Textele scrise pentru mutările vechi nu se vor mai potrivi cu tabla.`]
+      : []
     const avertismente = [
+      ...inlocuite,
       ...(pierdute > 0 ? [`Varianta se scurtează, iar ${pierdute} ${pierdute === 1 ? 'text de după capătul nou se şterge' : 'texte de după capătul nou se şterg'}.`] : []),
       ...(areFinal ? ['Finalul de acum (textul, săgeţile şi câmpurile colorate) descrie poziţia veche, aşa că se şterge; îl scrii din nou pentru poziţia nouă.'] : []),
     ]
