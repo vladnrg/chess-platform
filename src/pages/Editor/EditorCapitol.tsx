@@ -7,7 +7,7 @@ import toast from 'react-hot-toast'
 import { supabase } from '@/lib/supabase'
 import { incarcaLinie, type TrainerLine } from '@/lib/trainer-line'
 import { useEsteEditor } from '@/hooks/useEsteEditor'
-import { useStockfish } from '@/hooks/useStockfish'
+import { useStockfish, type EngineLine } from '@/hooks/useStockfish'
 import { useBoardTheme } from '@/hooks/useBoardTheme'
 import { usePromovare } from '@/hooks/usePromovare'
 import { CULORI_SAGETI, OPTIUNI_SAGETI } from '@/lib/sageti'
@@ -526,9 +526,35 @@ function TablaMica({ id, fen, orientare, marcaje, fenControl, culoare, mutare, s
 }
 
 /**
- * Prelungirea (sau scurtarea) variantei: muţi piesele pe tablă, sau ceri
- * mutarea motorului, iar la „Salvează” mutările noi intră în curs.
+ * Prelungirea (sau scurtarea) variantei: muţi piesele pe tablă, sau alegi una
+ * dintre continuările motorului, iar la „Salvează” mutările noi intră în curs.
+ *
+ * Ca pe pagina de Analiză (cerut pe 2026-12-16), lângă tablă stau cele mai bune
+ * trei continuări ale lui Stockfish, iar pe tablă săgeţile primelor mutări: ca
+ * să ştii ce recomanzi înainte să scrii textul.
  */
+const ADANCIME_ANALIZA = 18
+const SAGETI_MOTOR = ['rgba(45,212,191,0.9)', 'rgba(45,212,191,0.5)', 'rgba(45,212,191,0.3)']
+
+/** Evaluarea unei linii din perspectiva albului, ca pe pagina de Analiză: „+1,9”, „M3”. */
+function evalLinie(l: EngineLine, albMuta: boolean): { text: string; culoare: string } {
+  if (l.mate !== undefined) {
+    const m = albMuta ? l.mate : -l.mate
+    return { text: `${m < 0 ? '−' : ''}M${Math.abs(m)}`, culoare: m > 0 ? '#4ADE80' : '#FB7185' }
+  }
+  const cp = ((albMuta ? l.cp : -(l.cp ?? 0)) ?? 0) / 100
+  const text = `${cp > 0 ? '+' : cp < 0 ? '−' : ''}${Math.abs(cp).toFixed(1).replace('.', ',')}`
+  return { text, culoare: cp > 0.5 ? '#4ADE80' : cp < -0.5 ? '#FB7185' : '#A0A0A0' }
+}
+
+/** Linia motorului cu numerele mutărilor: „11.O-O Cxd5 12.fxg7”. */
+function linieNumerotata(fen: string, pv: string[], max = 8): string {
+  return pozitiiVarianta(pv.slice(0, max), fen)
+    .slice(0, -1)
+    .map((p, i) => (i === 0 || p.fen.split(' ')[1] === 'w' ? p.numerotat : p.san))
+    .join(' ')
+}
+
 function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
   mutari: string[]
   orientare: 'white' | 'black'
@@ -537,12 +563,20 @@ function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
   salveaza: (mutari: string[]) => Promise<void>
 }) {
   const { lightSquareStyle, darkSquareStyle } = useBoardTheme()
-  const { evalPosition } = useStockfish()
+  const { analyze } = useStockfish()
   const [ciorna, setCiorna] = useState<string[]>(mutari)
   const [lucreaza, setLucreaza] = useState(false)
   const pozitii = useMemo(() => pozitiiVarianta(ciorna), [ciorna])
   const fen = pozitii[pozitii.length - 1].fen
+  const albMuta = fen.split(' ')[1] === 'w'
   const schimbat = ciorna.join(' ') !== mutari.join(' ')
+
+  // Analiza continuă a poziţiei de la capătul ciornei. `setMotor` se cheamă din
+  // callback-ul motorului, nu din corpul efectului.
+  const [motor, setMotor] = useState<{ fen: string; linii: EngineLine[]; adancime: number }>({ fen: '', linii: [], adancime: 0 })
+  useEffect(() => analyze(fen, { multiPv: 3, depth: ADANCIME_ANALIZA }, (linii, adancime) => setMotor({ fen, linii, adancime })), [fen, analyze])
+  const linii = motor.fen === fen ? motor.linii : []
+  const adancime = motor.fen === fen ? motor.adancime : 0
 
   const muta = useCallback((de: string, la: string, promovare?: string): boolean => {
     try {
@@ -555,16 +589,11 @@ function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
   }, [fen])
   const promovare = usePromovare(fen, muta)
 
-  const mutareaMotorului = async () => {
-    setLucreaza(true)
-    try {
-      const e = evaluareSalvata(fen) ?? await evalPosition(fen, ADANCIME_EDITOR)
-      salveazaEvaluarea(fen, e)
-      if (e.best) setCiorna(c => [...c, e.best])
-    } finally {
-      setLucreaza(false)
-    }
-  }
+  const sageti: Arrow[] = linii
+    .map((l, i) => l.pv[0] ? { startSquare: l.pv[0].slice(0, 2), endSquare: l.pv[0].slice(2, 4), color: SAGETI_MOTOR[i] ?? SAGETI_MOTOR[2] } : null)
+    .filter((s): s is Arrow => s !== null)
+    // Prima mutare a motorului deasupra celorlalte.
+    .reverse()
 
   const salveazaCiorna = async () => {
     const pierdute = textePeste(ciorna.length)
@@ -588,40 +617,72 @@ function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
     <section className="mt-8 rounded-lg border border-[#2A2A2A] bg-[#141414] p-4">
       <h2 className="text-lg font-semibold text-[#F0F0F0]">Prelungeşte sau scurtează varianta</h2>
       <p className="mt-1 text-sm text-[#A0A0A0]">
-        Mută piesele pe tablă (pentru ambele culori) sau cere mutarea motorului. Nimic nu intră în curs până nu apeşi „Salvează mutările”.
+        Mută piesele pe tablă (pentru ambele culori) sau apasă pe una dintre continuările motorului. Nimic nu intră în curs până nu apeşi „Salvează mutările”.
         Pentru mutările noi apar apoi baloane goale, în care scrii textul.
       </p>
-      <div className="mt-4 flex flex-col gap-4 md:flex-row">
-        <div className="relative w-full max-w-[420px] shrink-0 self-start md:w-[420px]">
-          <Chessboard
-            options={{
-              id: 'editor-prelungire',
-              position: fen,
-              boardOrientation: orientare,
-              onPieceDrop: promovare.laDrop,
-              allowDragging: !promovare.asteapta && !lucreaza,
-              boardStyle: { borderRadius: 4 },
-              lightSquareStyle,
-              darkSquareStyle,
-            }}
-          />
+      <div className="mt-4 flex flex-col gap-5 md:flex-row">
+        <div className="relative min-w-0 flex-1 self-start">
+          <div className="aspect-square w-full max-w-[calc(100vh-150px)]">
+            <Chessboard
+              options={{
+                id: 'editor-prelungire',
+                position: fen,
+                boardOrientation: orientare,
+                onPieceDrop: promovare.laDrop,
+                allowDragging: !promovare.asteapta && !lucreaza,
+                arrows: sageti,
+                arrowOptions: OPTIUNI_SAGETI,
+                boardStyle: { borderRadius: 4 },
+                lightSquareStyle,
+                darkSquareStyle,
+              }}
+            />
+          </div>
           {promovare.alegere}
         </div>
-        <div className="min-w-0 flex-1 space-y-3">
-          <p className="text-sm leading-relaxed text-[#C8C8C8]">
-            {pozitii.slice(0, -1).map((p, i) => (
-              <span key={i} className={i >= mutari.length || ciorna[i] !== mutari[i] ? 'font-semibold text-[#E2B340]' : ''}>
-                {i % 2 === 0 || i === 0 ? `${p.numerotat} ` : `${p.san} `}
-              </span>
-            ))}
-          </p>
-          {ciorna.length < mutari.length && (
-            <p className="text-sm text-[#FB7185]">Se scot {mutari.length - ciorna.length} {mutari.length - ciorna.length === 1 ? 'mutare' : 'mutări'} de la capăt.</p>
-          )}
+        <div className="w-full shrink-0 space-y-4 md:w-[346px]">
+          <div className="rounded-lg border border-[#2A2A2A] bg-[#0E0E0E] p-3">
+            <p className="text-xs uppercase tracking-wider text-[#6B6B6B]">{albMuta ? 'Albul mută' : 'Negrul mută'}</p>
+            <p className="mb-2 text-xs text-[#6B6B6B]">Stockfish · adâncime {adancime || '…'} · cifra e pentru alb (cu minus: avantajul negrului)</p>
+            <p className="mb-1.5 text-xs uppercase tracking-wider text-[#6B6B6B]">Cele mai bune continuări</p>
+            {linii.length === 0 ? (
+              <p className="text-sm text-[#6B6B6B]">Se calculează…</p>
+            ) : (
+              <div className="space-y-1.5">
+                {linii.map(l => {
+                  const ev = evalLinie(l, albMuta)
+                  return (
+                    <button
+                      key={l.multipv}
+                      onClick={() => { if (l.pv[0]) muta(l.pv[0].slice(0, 2), l.pv[0].slice(2, 4), l.pv[0][4]) }}
+                      disabled={lucreaza}
+                      title="Joacă prima mutare a liniei"
+                      className="flex w-full items-baseline gap-2 rounded-lg border border-[#2A2A2A] bg-[#141414] px-2.5 py-2 text-left transition-colors hover:border-[#E2B340] disabled:opacity-50"
+                    >
+                      <span className="flex-shrink-0 rounded bg-[#1A1A1A] px-1.5 py-0.5 font-mono text-sm font-bold" style={{ color: ev.culoare }}>{ev.text}</span>
+                      <span className="min-w-0 text-[15px] leading-snug text-[#C8C8C8]">{linieNumerotata(fen, l.pv)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+          <div>
+            <p className="mb-1 text-xs uppercase tracking-wider text-[#6B6B6B]">Mutările variantei</p>
+            <p className="text-sm leading-relaxed text-[#C8C8C8]">
+              {pozitii.slice(0, -1).map((p, i) => (
+                <span key={i} className={i >= mutari.length || ciorna[i] !== mutari[i] ? 'font-semibold text-[#E2B340]' : ''}>
+                  {i % 2 === 0 ? `${p.numerotat} ` : `${p.san} `}
+                </span>
+              ))}
+            </p>
+            {ciorna.length < mutari.length && (
+              <p className="mt-1 text-sm text-[#FB7185]">Se scot {mutari.length - ciorna.length} {mutari.length - ciorna.length === 1 ? 'mutare' : 'mutări'} de la capăt.</p>
+            )}
+          </div>
+
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => { void mutareaMotorului() }} disabled={lucreaza} className="rounded-md border border-[#2A2A2A] px-3 py-1.5 text-sm text-[#E8E8E8] hover:bg-[#1C1C1C] disabled:opacity-50">
-              Mutarea motorului
-            </button>
             <button onClick={() => setCiorna(c => c.slice(0, -1))} disabled={lucreaza || ciorna.length === 0} className="rounded-md border border-[#2A2A2A] px-3 py-1.5 text-sm text-[#E8E8E8] hover:bg-[#1C1C1C] disabled:opacity-50">
               Şterge ultima mutare
             </button>
