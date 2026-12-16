@@ -182,9 +182,18 @@ const acum = () => Date.now()
 
 const resumeKey = (lineId: string, stage: string, varianta: number) => `op-resume:${stage}:${lineId}:${varianta}`
 
+/**
+ * Notele pentru Claude din editor (cerut pe 2026-12-16): ce stă între [ şi ]
+ * spune ce se desenează pe tablă şi nu e pentru cursant. Nu se arată niciodată,
+ * nici înainte ca nota să fie preluată şi ştearsă.
+ */
+function faraNote(text: string | null | undefined): string {
+  return (text ?? '').replace(/\[[^\]]*\]/g, '').replace(/[ \t]{2,}/g, ' ')
+}
+
 /** Textul împărţit în paragrafe, la rândurile goale. */
 function paragrafe(text: string | null | undefined): string[] {
-  return (text ?? '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
+  return faraNote(text).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean)
 }
 
 /**
@@ -311,10 +320,10 @@ function textBalon(line: TrainerLine, ply: number): string[] {
 
   const parti: string[] = []
   if (ply > 0 && !isUserPly(ply - 1, line.user_color, whiteMovesFirst(line))) {
-    const aLui = line.move_explanations?.[String(ply - 1)]?.trim()
+    const aLui = faraNote(line.move_explanations?.[String(ply - 1)]).trim()
     if (aLui) parti.push(aLui)
   }
-  const aTa = line.move_explanations?.[String(ply)]?.trim()
+  const aTa = faraNote(line.move_explanations?.[String(ply)]).trim()
   if (aTa) parti.push(aTa)
   return parti
 }
@@ -323,7 +332,7 @@ function textBalon(line: TrainerLine, ply: number): string[] {
 function textFinal(line: TrainerLine): string[] {
   if (line.final_text) return paragrafe(line.final_text)
   if (line.conclusion) return paragrafe(line.conclusion)
-  const ultima = line.move_explanations?.[String(line.moves_uci.split(' ').length - 1)]?.trim()
+  const ultima = faraNote(line.move_explanations?.[String(line.moves_uci.split(' ').length - 1)]).trim()
   return ultima ? [ultima] : []
 }
 

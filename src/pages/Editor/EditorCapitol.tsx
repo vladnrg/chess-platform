@@ -444,6 +444,11 @@ function CampText({ initial, salveaza, randuri = 3 }: { initial: string; salveaz
         {stare === 'eroare' && <span className="text-[#FB7185]">Nu s-a salvat: {eroare}</span>}
         {stare === '' && text.trim() !== initial.trim() && <span className="text-[#FBBF24]">Nesalvat: se salvează când ieşi din câmp.</span>}
       </p>
+      {/\[[^\]]*\]/.test(text) && (
+        <p className="mt-1 text-xs text-[#60A5FA]">
+          Ce e între [ ] e o notă pentru Claude: nu apare în curs, iar el o preia şi o şterge.
+        </p>
+      )}
     </div>
   )
 }
