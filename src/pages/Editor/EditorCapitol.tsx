@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Chess, type Square } from 'chess.js'
@@ -480,30 +480,65 @@ function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
 }) {
   const { lightSquareStyle, darkSquareStyle } = useBoardTheme()
   const { analyze } = useStockfish()
-  const [ciorna, setCiorna] = useState<string[]>(mutari)
+  // Ciorna şi locul din ea pe care îl arată tabla (`pas` = câte mutări s-au jucat).
+  const [{ ciorna, pas }, setStare] = useState<{ ciorna: string[]; pas: number }>({ ciorna: mutari, pas: mutari.length })
   const [lucreaza, setLucreaza] = useState(false)
   const pozitii = useMemo(() => pozitiiVarianta(ciorna), [ciorna])
-  const fen = pozitii[pozitii.length - 1].fen
+  const fen = pozitii[pas].fen
   const albMuta = fen.split(' ')[1] === 'w'
   const schimbat = ciorna.join(' ') !== mutari.join(' ')
 
-  // Analiza continuă a poziţiei de la capătul ciornei. `setMotor` se cheamă din
+  // Analiza continuă a poziţiei de pe tablă. `setMotor` se cheamă din
   // callback-ul motorului, nu din corpul efectului.
   const [motor, setMotor] = useState<{ fen: string; linii: EngineLine[]; adancime: number }>({ fen: '', linii: [], adancime: 0 })
   useEffect(() => analyze(fen, { multiPv: 3, depth: ADANCIME_ANALIZA }, (linii, adancime) => setMotor({ fen, linii, adancime })), [fen, analyze])
   const linii = motor.fen === fen ? motor.linii : []
   const adancime = motor.fen === fen ? motor.adancime : 0
 
+  // O mutare în mijlocul ciornei: dacă e chiar următoarea, doar înaintează;
+  // altfel taie ce urma şi începe de acolo o continuare nouă (ca la Analiză).
   const muta = useCallback((de: string, la: string, promovare?: string): boolean => {
     try {
       const mv = new Chess(fen).move({ from: de, to: la, promotion: promovare ?? 'q' })
-      setCiorna(c => [...c, `${mv.from}${mv.to}${mv.promotion ?? ''}`])
+      const uci = `${mv.from}${mv.to}${mv.promotion ?? ''}`
+      setStare(s => s.ciorna[s.pas] === uci
+        ? { ciorna: s.ciorna, pas: s.pas + 1 }
+        : { ciorna: [...s.ciorna.slice(0, s.pas), uci], pas: s.pas + 1 })
       return true
     } catch {
       return false
     }
   }, [fen])
   const promovare = usePromovare(fen, muta)
+
+  const mergiLa = useCallback((n: number) => setStare(s => ({ ciorna: s.ciorna, pas: Math.max(0, Math.min(s.ciorna.length, n)) })), [])
+  const inapoi = useCallback(() => setStare(s => ({ ciorna: s.ciorna, pas: Math.max(0, s.pas - 1) })), [])
+  const inainte = useCallback(() => setStare(s => ({ ciorna: s.ciorna, pas: Math.min(s.ciorna.length, s.pas + 1) })), [])
+
+  // Săgeţile tastaturii merg pe tabla de jos după ce ai dat clic în ea, şi
+  // înapoi pe tabla de sus după un clic în afara ei. Ascultăm în faza de
+  // captură şi oprim tasta, ca tabla de sus să n-o mai primească.
+  const zona = useRef<HTMLElement>(null)
+  const [activa, setActiva] = useState(false)
+  useEffect(() => {
+    const laClic = (e: PointerEvent) => setActiva(!!zona.current?.contains(e.target as Node))
+    window.addEventListener('pointerdown', laClic, true)
+    return () => window.removeEventListener('pointerdown', laClic, true)
+  }, [])
+  useEffect(() => {
+    if (!activa) return
+    const laTasta = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable)) return
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      if (e.key === 'ArrowLeft') inapoi()
+      else inainte()
+    }
+    window.addEventListener('keydown', laTasta, true)
+    return () => window.removeEventListener('keydown', laTasta, true)
+  }, [activa, inapoi, inainte])
 
   const salveazaCiorna = async () => {
     const pierdute = textePeste(ciorna.length)
@@ -523,8 +558,10 @@ function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
     }
   }
 
+  const buton = 'rounded-md border border-[#2A2A2A] px-3 py-1.5 text-sm text-[#E8E8E8] hover:bg-[#1C1C1C] disabled:opacity-50'
+
   return (
-    <section className="mt-8 rounded-lg border border-[#2A2A2A] bg-[#141414] p-4">
+    <section ref={zona} className={`mt-8 rounded-lg border bg-[#141414] p-4 transition-colors ${activa ? 'border-[#E2B340]/60' : 'border-[#2A2A2A]'}`}>
       <h2 className="text-lg font-semibold text-[#F0F0F0]">Prelungeşte sau scurtează varianta</h2>
       <p className="mt-1 text-sm text-[#A0A0A0]">
         Mută piesele pe tablă (pentru ambele culori) sau apasă pe una dintre continuările motorului. Nimic nu intră în curs până nu apeşi „Salvează mutările”.
@@ -549,6 +586,16 @@ function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
           {promovare.alegere}
         </div>
         <div className="w-full shrink-0 space-y-4 md:w-[346px]">
+          <div>
+            <div className="flex gap-2">
+              <button onClick={inapoi} disabled={pas === 0} className={`${buton} whitespace-nowrap`}>← Înapoi</button>
+              <button onClick={inainte} disabled={pas === ciorna.length} className={`${buton} whitespace-nowrap`}>Înainte →</button>
+            </div>
+            <p className="mt-1 text-xs text-[#707070]">
+              {activa ? 'Săgeţile de pe tastatură merg acum pe tabla aceasta.' : 'Dă clic oriunde în chenarul acesta ca să meargă aici şi săgeţile de pe tastatură.'}
+            </p>
+          </div>
+
           <div className="rounded-lg border border-[#2A2A2A] bg-[#0E0E0E] p-3">
             <p className="text-xs uppercase tracking-wider text-[#6B6B6B]">{albMuta ? 'Albul mută' : 'Negrul mută'}</p>
             <p className="mb-2 text-xs text-[#6B6B6B]">Stockfish · adâncime {adancime || '…'} · cifra e pentru alb (cu minus: avantajul negrului)</p>
@@ -580,18 +627,25 @@ function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
             <p className="mb-1 text-xs uppercase tracking-wider text-[#6B6B6B]">Mutările variantei</p>
             <p className="text-sm leading-relaxed text-[#C8C8C8]">
               {pozitii.slice(0, -1).map((p, i) => (
-                <span key={i} className={i >= mutari.length || ciorna[i] !== mutari[i] ? 'font-semibold text-[#E2B340]' : ''}>
-                  {i % 2 === 0 ? `${p.numerotat} ` : `${p.san} `}
-                </span>
+                <button
+                  key={i}
+                  onClick={() => mergiLa(i + 1)}
+                  className={`mr-1 rounded px-0.5 ${i + 1 === pas ? 'bg-[#E2B340]/25 text-[#F0F0F0]' : 'hover:bg-[#1C1C1C]'} ${i >= mutari.length || ciorna[i] !== mutari[i] ? 'font-semibold text-[#E2B340]' : ''}`}
+                >
+                  {i % 2 === 0 ? p.numerotat : p.san}
+                </button>
               ))}
             </p>
             {ciorna.length < mutari.length && (
               <p className="mt-1 text-sm text-[#FB7185]">Se scot {mutari.length - ciorna.length} {mutari.length - ciorna.length === 1 ? 'mutare' : 'mutări'} de la capăt.</p>
             )}
+            {pas < ciorna.length && (
+              <p className="mt-1 text-xs text-[#707070]">O mutare jucată de aici, alta decât cea din variantă, înlocuieşte tot ce urmează după ea.</p>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setCiorna(c => c.slice(0, -1))} disabled={lucreaza || ciorna.length === 0} className="rounded-md border border-[#2A2A2A] px-3 py-1.5 text-sm text-[#E8E8E8] hover:bg-[#1C1C1C] disabled:opacity-50">
+            <button onClick={() => setStare(s => ({ ciorna: s.ciorna.slice(0, -1), pas: Math.min(s.pas, s.ciorna.length - 1) }))} disabled={lucreaza || ciorna.length === 0} className={buton}>
               Şterge ultima mutare
             </button>
             {schimbat && (
@@ -599,7 +653,7 @@ function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
                 <button onClick={() => { void salveazaCiorna() }} disabled={lucreaza} className="rounded-md bg-[#E2B340] px-3 py-1.5 text-sm font-semibold text-[#141414] hover:bg-[#EBC25A] disabled:opacity-50">
                   Salvează mutările
                 </button>
-                <button onClick={() => setCiorna(mutari)} disabled={lucreaza} className="rounded-md px-3 py-1.5 text-sm text-[#A0A0A0] hover:text-[#E8E8E8]">
+                <button onClick={() => setStare({ ciorna: mutari, pas: mutari.length })} disabled={lucreaza} className="rounded-md px-3 py-1.5 text-sm text-[#A0A0A0] hover:text-[#E8E8E8]">
                   Renunţă
                 </button>
               </>
