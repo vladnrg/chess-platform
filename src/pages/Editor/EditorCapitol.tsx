@@ -334,7 +334,7 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
           {sugestii.length > 0 && (
             <div className="space-y-2 rounded-md border border-[#2A2A2A] bg-[#0E0E0E] p-2.5">
               <p className="text-xs text-[#A0A0A0]">
-                Aceleaşi mutări ({pereche}) apar şi într-o poziţie puţin diferită. Textul nu s-a preluat singur, fiindcă s-ar putea să nu mai fie adevărat aici; îl poţi folosi cu un clic şi apoi îl adaptezi.
+                Un balon asemănător are alt text: aceleaşi mutări ({pereche}) într-o poziţie puţin diferită, sau aceeaşi poziţie la care adversarul a ajuns în altă ordine. Textul nu s-a preluat singur, fiindcă s-ar putea să nu mai fie adevărat aici; îl poţi folosi cu un clic şi apoi îl adaptezi.
               </p>
               {sugestii.map(s => (
                 <div key={s.nume + s.text} className="border-t border-[#2A2A2A] pt-2">

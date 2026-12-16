@@ -138,6 +138,8 @@ export interface BalonVarianta {
   semnatura: string
   /** Perechea de mutări, fără poziţie: „De7 / Dxe7” (fără şah, care ţine de poziţie). */
   pereche: string
+  /** Doar tabla şi răspunsul nostru: aceeaşi poziţie, la care negrul a ajuns cu altă ultimă mutare. */
+  tablaSiRaspuns: string
 }
 
 /**
@@ -164,6 +166,7 @@ export function baloaneVarianta(mutari: string[]): (BalonVarianta | null)[] {
     const fen = joc.fen().split(' ').slice(0, 4).join(' ')
     rez.push({
       semnatura: `${fen}|${mv.san}|${mutari[k + 1]}`,
+      tablaSiRaspuns: `${fen}|${mutari[k + 1]}`,
       pereche: `${fara(mv.san)} / ${fara(sanBrut(joc.fen(), mutari[k + 1]))}`,
     })
   }
@@ -243,7 +246,8 @@ export function scrieriPentruPreluare(membri: MembruCapitol[], sursa: number, k:
 
 /**
  * Sugestiile pentru balonul `k` din varianta `sursa`: aceeaşi pereche de
- * mutări în altă poziţie, cu alt text. Nu se preiau singure, fiindcă un text
+ * mutări în altă poziţie, sau aceeaşi poziţie după altă mutare a adversarului,
+ * cu alt text. Nu se preiau singure, fiindcă un text
  * poate deveni fals („acoperă şahul” unde nu e şah); se aleg cu un clic.
  */
 export function sugestiiPereche(membri: MembruCapitol[], sursa: number, k: number): { nume: string; text: string }[] {
@@ -258,7 +262,10 @@ export function sugestiiPereche(membri: MembruCapitol[], sursa: number, k: numbe
     const baloane = baloaneVarianta(m.mutari)
     for (let k2 = 0; k2 < baloane.length; k2++) {
       const alt = baloane[k2]
-      if (!alt || alt.pereche !== b.pereche || alt.semnatura === b.semnatura) continue
+      // Aceeaşi pereche în altă poziţie, sau aceeaşi poziţie atinsă cu altă ultimă
+      // mutare a adversarului (12…Rg8 13.Cc3 c6 faţă de 12…c6 13.Cc3 Rg8).
+      if (!alt || alt.semnatura === b.semnatura) continue
+      if (alt.pereche !== b.pereche && alt.tablaSiRaspuns !== b.tablaSiRaspuns) continue
       const text = textBalon(m, k2)
       if (!text || vazute.has(text)) continue
       vazute.add(text)
