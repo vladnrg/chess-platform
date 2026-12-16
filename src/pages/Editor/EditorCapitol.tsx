@@ -315,6 +315,7 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
         mutari={mutari}
         orientare={culoare}
         despartire={despartire}
+        areFinal={!!(varianta.final_text?.trim() || varianta.final_arrows?.length || varianta.move_marks?.final)}
         textePeste={(lung: number) => Object.keys(varianta.move_explanations ?? {}).filter(k => /^\d+$/.test(k) && Number(k) >= lung && Number(k) >= despartire).length}
         salveaza={async (noi: string[]) => {
           const { error } = await supabase.rpc('editor_mutari', { p_linie: linie.id, p_varianta: v, p_mutari: noi.join(' ') })
@@ -471,10 +472,12 @@ function linieNumerotata(fen: string, pv: string[], max = 8): string {
     .join(' ')
 }
 
-function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
+function Prelungire({ mutari, orientare, despartire, areFinal, textePeste, salveaza }: {
   mutari: string[]
   orientare: 'white' | 'black'
   despartire: number
+  /** Varianta are acum un final (text, săgeţi sau câmpuri colorate), care se şterge la mutări noi. */
+  areFinal: boolean
   textePeste: (lungime: number) => number
   salveaza: (mutari: string[]) => Promise<void>
 }) {
@@ -546,7 +549,13 @@ function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
       toast.error('Varianta nu se poate scurta înainte de locul în care se desparte de linia principală.')
       return
     }
-    if (pierdute > 0 && !window.confirm(`Varianta se scurtează, iar ${pierdute} ${pierdute === 1 ? 'text de după capătul nou se şterge' : 'texte de după capătul nou se şterg'}. Continui?`)) return
+    // Regula din 2026-12-16: finalul descria capătul vechi, deci la mutări noi se şterge
+    // (funcţia editor_mutari, migrarea 193) şi se scrie din nou pentru poziţia nouă.
+    const avertismente = [
+      ...(pierdute > 0 ? [`Varianta se scurtează, iar ${pierdute} ${pierdute === 1 ? 'text de după capătul nou se şterge' : 'texte de după capătul nou se şterg'}.`] : []),
+      ...(areFinal ? ['Finalul de acum (textul, săgeţile şi câmpurile colorate) descrie poziţia veche, aşa că se şterge; îl scrii din nou pentru poziţia nouă.'] : []),
+    ]
+    if (avertismente.length > 0 && !window.confirm(`${avertismente.join('\n\n')}\n\nContinui?`)) return
     setLucreaza(true)
     try {
       await salveaza(ciorna)
