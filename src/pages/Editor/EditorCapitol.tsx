@@ -12,10 +12,7 @@ import { useBoardTheme } from '@/hooks/useBoardTheme'
 import { usePromovare } from '@/hooks/usePromovare'
 import { CULORI_SAGETI, OPTIUNI_SAGETI } from '@/lib/sageti'
 import { Spinner } from '@/components/ui/Spinner'
-import {
-  ADANCIME_EDITOR, evaluareSalvata, judecaMutarea, pozitiiVarianta, prefixComun,
-  salveazaEvaluarea, type EvaluareMotor, type JudecataMutarii,
-} from '@/lib/editor-curs'
+import { pozitiiVarianta, prefixComun } from '@/lib/editor-curs'
 import type { MarcajTabla, MarcajeMutari, OpeningLine } from '@/types'
 
 /**
@@ -146,44 +143,6 @@ function ListaVariante({ linie, capitole, v, alege }: { linie: OpeningLine; capi
   )
 }
 
-/** Evaluările motorului pentru fiecare poziţie a variantei, făcute pe rând, una câte una. */
-function useEvaluari(fenuri: string[], primaImportanta: number) {
-  const { evalPosition } = useStockfish()
-  // Doar evaluările făcute acum; cele de altădată se citesc din browser la randare.
-  const [noi, setNoi] = useState<Record<string, EvaluareMotor>>({})
-
-  useEffect(() => {
-    let oprit = false
-    // Întâi poziţiile de la despărţire încolo, cele pe care le editezi.
-    const taietura = Math.max(0, primaImportanta - 1)
-    const ordine = [...fenuri.slice(taietura), ...fenuri.slice(0, taietura)]
-    void (async () => {
-      for (const f of ordine) {
-        if (oprit) return
-        if (evaluareSalvata(f)) continue
-        try {
-          const e = await evalPosition(f, ADANCIME_EDITOR)
-          if (oprit) return
-          salveazaEvaluarea(f, e)
-          setNoi(prev => ({ ...prev, [f]: e }))
-        } catch {
-          // O poziţie care nu se evaluează (motorul a întârziat) rămâne fără notă.
-        }
-      }
-    })()
-    return () => { oprit = true }
-  }, [fenuri, primaImportanta, evalPosition])
-
-  return useMemo(() => {
-    const toate: Record<string, EvaluareMotor> = {}
-    for (const f of fenuri) {
-      const e = noi[f] ?? evaluareSalvata(f)
-      if (e) toate[f] = e
-    }
-    return toate
-  }, [fenuri, noi])
-}
-
 function EditorVarianta({ date, v, reincarca, vecine }: {
   date: Date
   v: number
@@ -198,14 +157,6 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
   const pozitii = useMemo(() => pozitiiVarianta(mutari), [mutari])
   const culoare = linie.user_color
   const aNoastra = useCallback((p: number) => (p % 2 === 0) === (culoare === 'white'), [culoare])
-  const fenuri = useMemo(() => pozitii.map(p => p.fen), [pozitii])
-  const evaluari = useEvaluari(fenuri, despartire)
-
-  const judeca = (p: number): JudecataMutarii | null => {
-    const a = evaluari[pozitii[p]?.fen]
-    const b = evaluari[pozitii[p + 1]?.fen]
-    return a && b && mutari[p] ? judecaMutarea(pozitii[p].fen, mutari[p], a, b) : null
-  }
 
   // Scrierea unui text, plus preluarea lui în variantele care trec prin aceeaşi
   // poziţie, cu aceeaşi mutare a noastră (regula din 2026-12-14: aceeaşi
@@ -326,14 +277,6 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
             {titlu}
             {prop !== v && <span className="ml-2 text-xs font-normal text-[#A0A0A0]">(din linia principală: schimbarea se vede în toate variantele)</span>}
           </p>
-          {eFinal ? (
-            <NotaPozitie evaluare={evaluari[pozitii[ultima].fen]} fen={pozitii[ultima].fen} />
-          ) : (
-            <>
-              {kAdv >= 0 && <NotaMotor eticheta="Adversarul" judecata={judeca(kAdv)} />}
-              <NotaMotor eticheta="Noi" judecata={judeca(p)} />
-            </>
-          )}
           {!eFinal && p === (culoare === 'white' ? 0 : 1) && varianta.intro && (
             <p className="text-xs text-[#E2B340]">La prima mutare, balonul arată introducerea capitolului, nu textul de aici.</p>
           )}
@@ -366,7 +309,7 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
             </>
           )}
           <p className="pt-2 text-xs text-[#707070]">
-            Textul se salvează când ieşi din câmp. Un paragraf „---” începe o pagină nouă. Motorul: Stockfish, adâncime {ADANCIME_EDITOR}.
+            Textul se salvează când ieşi din câmp. Un paragraf „---” începe o pagină nouă.
           </p>
         </div>
       </div>
@@ -384,29 +327,6 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
       />
     </div>
   )
-}
-
-/** Un rând cu părerea motorului despre o mutare. */
-function NotaMotor({ eticheta, judecata }: { eticheta: string; judecata: JudecataMutarii | null }) {
-  if (!judecata) return <p className="text-xs text-[#707070]">{eticheta}: motorul calculează…</p>
-  const { pierde, ceaMaiBuna, evalCeaMaiBuna, evalJucata } = judecata
-  const culoare = pierde <= 30 ? 'text-[#4ADE80]' : pierde <= 100 ? 'text-[#FBBF24]' : 'text-[#FB7185]'
-  return (
-    <p className={`text-xs ${culoare}`}>
-      {eticheta}: {pierde <= 30
-        ? `cea mai bună sau la egalitate cu ea (${evalJucata})`
-        : `pierde ${(pierde / 100).toFixed(1).replace('.', ',')}: motorul preferă ${ceaMaiBuna} (${evalCeaMaiBuna}, faţă de ${evalJucata})`}
-    </p>
-  )
-}
-
-/** Evaluarea poziţiei de la capăt, pentru cine e la mutare. */
-function NotaPozitie({ evaluare, fen }: { evaluare?: EvaluareMotor; fen: string }) {
-  if (!evaluare) return <p className="text-xs text-[#707070]">Motorul calculează…</p>
-  const cine = fen.split(' ')[1] === 'w' ? 'albul' : 'negrul'
-  const san = (() => { try { return new Chess(fen).move({ from: evaluare.best.slice(0, 2), to: evaluare.best.slice(2, 4), promotion: 'q' }).san } catch { return evaluare.best } })()
-  const v = evaluare.mate !== undefined ? `mat în ${Math.abs(evaluare.mate)}` : (evaluare.cp / 100).toFixed(1).replace('.', ',')
-  return <p className="text-xs text-[#A0A0A0]">La mutare: {cine}. Cea mai bună continuare: {san} ({v} pentru {cine}).</p>
 }
 
 /** Câmpul de text: se salvează la ieşire sau cu Ctrl+Enter. */
