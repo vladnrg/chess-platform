@@ -334,11 +334,16 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
           {sugestii.length > 0 && (
             <div className="space-y-2 rounded-md border border-[#2A2A2A] bg-[#0E0E0E] p-2.5">
               <p className="text-xs text-[#A0A0A0]">
-                Un balon asemănător are alt text: aceleaşi mutări ({pereche}) într-o poziţie puţin diferită, sau aceeaşi poziţie la care adversarul a ajuns în altă ordine. Textul nu s-a preluat singur, fiindcă s-ar putea să nu mai fie adevărat aici; îl poţi folosi cu un clic şi apoi îl adaptezi.
+                Ce ai scris în alte variante pentru o situaţie asemănătoare ({pereche}). Textul nu s-a preluat singur, fiindcă s-ar putea să nu mai fie adevărat aici; îl poţi folosi cu un clic şi apoi îl adaptezi.
               </p>
               {sugestii.map(s => (
                 <div key={s.nume + s.text} className="border-t border-[#2A2A2A] pt-2">
-                  <p className="text-xs text-[#6B6B6B]">{s.nume}</p>
+                  <p className="text-xs text-[#6B6B6B]">
+                    {s.nume} · {s.pereche} ·{' '}
+                    {s.motiv === 'ordine' ? 'aceeaşi poziţie, adversarul a ajuns aici în altă ordine'
+                      : s.motiv === 'pereche' ? 'aceleaşi mutări, poziţie puţin diferită'
+                      : `aceeaşi mutare a adversarului, poziţie ${s.procent}% la fel`}
+                  </p>
                   <p className="mt-0.5 whitespace-pre-line text-sm text-[#C8C8C8]">{s.text}</p>
                   <button onClick={() => { void folosesteSugestia(s.text) }} className="mt-1.5 rounded-md border border-[#2A2A2A] px-2.5 py-1 text-xs text-[#E8E8E8] hover:bg-[#1C1C1C]">
                     Foloseşte textul acesta

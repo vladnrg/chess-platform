@@ -140,6 +140,30 @@ export interface BalonVarianta {
   pereche: string
   /** Doar tabla şi răspunsul nostru: aceeaşi poziţie, la care negrul a ajuns cu altă ultimă mutare. */
   tablaSiRaspuns: string
+  /** Aşezarea pieselor după mutarea adversarului (prima parte a FEN-ului). */
+  tabla: string
+  /** Mutarea adversarului, fără şah: „c6”. */
+  mutareAdv: string
+}
+
+/** Cât de aproape sunt două poziţii în care adversarul a făcut aceeaşi mutare: de la 80% în sus se sugerează textul. */
+export const PRAG_ASEMANARE = 0.8
+
+/**
+ * Cât seamănă două aşezări de piese, de la 0 la 1: câte piese stau pe acelaşi
+ * câmp, din piesele poziţiei care are mai multe. Câmpurile goale nu se numără,
+ * altfel orice două poziţii din deschidere ar ieşi „90% la fel”. Exemplu: dama
+ * pe b3 în loc de b4, regele pe f7 în loc de g8, calul pe b1 în loc de c3 şi
+ * pionul pe a5 în loc de a7: 4 piese mutate din 24, adică 83%.
+ */
+export function asemanare(a: string, b: string): number {
+  const desface = (t: string) => t.split('/').flatMap(r => [...r].flatMap(c => (/\d/.test(c) ? Array<string>(Number(c)).fill('') : [c])))
+  const x = desface(a)
+  const y = desface(b)
+  let comune = 0
+  for (let i = 0; i < 64; i++) if (x[i] && x[i] === y[i]) comune++
+  const piese = Math.max(x.filter(Boolean).length, y.filter(Boolean).length)
+  return piese ? comune / piese : 1
 }
 
 /**
@@ -167,6 +191,8 @@ export function baloaneVarianta(mutari: string[]): (BalonVarianta | null)[] {
     rez.push({
       semnatura: `${fen}|${mv.san}|${mutari[k + 1]}`,
       tablaSiRaspuns: `${fen}|${mutari[k + 1]}`,
+      tabla: fen.split(' ')[0],
+      mutareAdv: fara(mv.san),
       pereche: `${fara(mv.san)} / ${fara(sanBrut(joc.fen(), mutari[k + 1]))}`,
     })
   }
@@ -244,33 +270,61 @@ export function scrieriPentruPreluare(membri: MembruCapitol[], sursa: number, k:
   return rez
 }
 
+/** O sugestie de text pentru balonul deschis în editor. */
+export interface SugestieBalon {
+  nume: string
+  text: string
+  /** Mutările balonului de unde vine textul: „c6 / Tfe1”. */
+  pereche: string
+  /** De ce se sugerează: aceleaşi mutări, aceeaşi poziţie în altă ordine sau o poziţie asemănătoare. */
+  motiv: 'pereche' | 'ordine' | 'asemanare'
+  /** Cât seamănă poziţia, în procente (pentru „asemanare”). */
+  procent: number
+}
+
 /**
- * Sugestiile pentru balonul `k` din varianta `sursa`: aceeaşi pereche de
- * mutări în altă poziţie, sau aceeaşi poziţie după altă mutare a adversarului,
- * cu alt text. Nu se preiau singure, fiindcă un text
- * poate deveni fals („acoperă şahul” unde nu e şah); se aleg cu un clic.
+ * Sugestiile pentru balonul `k` din varianta `sursa`, cu alt text decât al lui:
+ * - aceeaşi pereche de mutări în altă poziţie;
+ * - aceeaşi poziţie, la care adversarul a ajuns cu altă ultimă mutare
+ *   (12…Rg8 13.Cc3 c6 faţă de 12…c6 13.Cc3 Rg8);
+ * - aceeaşi mutare a adversarului într-o poziţie cel puţin 80% la fel, dintr-o
+ *   variantă de mai sus (cerut pe 2026-12-17: c6 jucat de multe ori în capitol).
+ * Nu se preiau singure, fiindcă un text poate deveni fals („acoperă şahul”
+ * unde nu e şah); se aleg cu un clic.
  */
-export function sugestiiPereche(membri: MembruCapitol[], sursa: number, k: number): { nume: string; text: string }[] {
+export function sugestiiPereche(membri: MembruCapitol[], sursa: number, k: number): SugestieBalon[] {
   const s = membri.find(m => m.idx === sursa)
   const b = s ? baloaneVarianta(s.mutari)[k] : null
   if (!s || !b) return []
   const alAcesta = textBalon(s, k)
   const vazute = new Set<string>([alAcesta])
-  const rez: { nume: string; text: string }[] = []
+  const rez: SugestieBalon[] = []
+  const asemanatoare: SugestieBalon[] = []
   for (const m of membri) {
     if (m.idx === sursa) continue
     const baloane = baloaneVarianta(m.mutari)
     for (let k2 = 0; k2 < baloane.length; k2++) {
       const alt = baloane[k2]
-      // Aceeaşi pereche în altă poziţie, sau aceeaşi poziţie atinsă cu altă ultimă
-      // mutare a adversarului (12…Rg8 13.Cc3 c6 faţă de 12…c6 13.Cc3 Rg8).
       if (!alt || alt.semnatura === b.semnatura) continue
-      if (alt.pereche !== b.pereche && alt.tablaSiRaspuns !== b.tablaSiRaspuns) continue
+      // Un balon dinaintea despărţirii e al liniei principale: îl aduce ea.
+      if (m.idx > 0 && k2 < m.desp) continue
+      let motiv: SugestieBalon['motiv'] | null = null
+      let procent = 100
+      if (alt.tablaSiRaspuns === b.tablaSiRaspuns) motiv = 'ordine'
+      else if (alt.pereche === b.pereche) motiv = 'pereche'
+      else if (m.idx < sursa && alt.mutareAdv === b.mutareAdv) {
+        const a = asemanare(alt.tabla, b.tabla)
+        if (a >= PRAG_ASEMANARE) { motiv = 'asemanare'; procent = Math.round(a * 100) }
+      }
+      if (!motiv) continue
       const text = textBalon(m, k2)
       if (!text || vazute.has(text)) continue
       vazute.add(text)
-      rez.push({ nume: m.idx === 0 ? 'Linia principală' : m.nume, text })
+      const sug = { nume: m.idx === 0 ? 'Linia principală' : m.nume, text, pereche: alt.pereche, motiv, procent }
+      if (motiv === 'asemanare') asemanatoare.push(sug)
+      else rez.push(sug)
     }
   }
-  return rez
+  // Cele mai asemănătoare întâi, şi doar câteva, ca lista să nu acopere pagina.
+  return [...rez, ...asemanatoare.sort((x, y) => y.procent - x.procent).slice(0, 3)]
 }
