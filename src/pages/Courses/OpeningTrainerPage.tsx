@@ -12,7 +12,7 @@ import toast from 'react-hot-toast'
 import { supabase } from '@/lib/supabase'
 import { CULORI_SAGETI, OPTIUNI_SAGETI, ULTIMA_MUTARE } from '@/lib/sageti'
 import { adresaEtapei, etapeCapitol, incadrareDin, nodVarianta, ordoneazaPeNivel, procentMasurat, studiiLinie, variantaleSetului } from '@/lib/capitole-curs'
-import { introCapitol, mutariMiniTabla } from '@/lib/intro-capitol'
+import { introCapitol, mutareNumerotata, mutariMiniTabla } from '@/lib/intro-capitol'
 import { MiniTablaVarianta, type ZonaFereastra } from '@/components/chess/MiniTablaVarianta'
 import { useLocInDreapta } from '@/hooks/useLocInDreapta'
 import { RezumatCapitol } from '@/components/courses/RezumatCapitol'
@@ -972,8 +972,11 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
     ? {
         paragrafe: [
           `În această variantă, ${line.numeVarianta.replace(/^Dacă /, '')}.`
+            // „din partidele care ajung în poziţia aceea” a devenit pe 2026-12-16
+            // mutarea de dinainte, numită: „poziţia aceea” nu se vedea nicăieri
+            // (miniatura se mişcă şi se opreşte după mutare, nu înainte).
             + (procentRamura != null
-              ? ` La nivelul tău, mutarea apare în aproximativ ${Math.max(1, Math.round(procentRamura))}% din partidele care ajung în poziţia aceea.`
+              ? ` La nivelul tău, ${despartire > 0 ? `după ${mutareNumerotata(moves, despartire - 1)}, ` : ''}adversarul alege ${mutareNumerotata(moves, despartire)} în aproximativ ${Math.max(1, Math.round(procentRamura))}% din partide.`
               : ''),
           // „Până acolo, mutările rămân neschimbate.” s-a tăiat pe 2026-12-14:
           // repetată la fiecare variantă, devenea enervantă.

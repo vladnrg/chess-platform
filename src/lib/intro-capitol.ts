@@ -66,6 +66,17 @@ export function notatie(uci: string[]): string {
   return parti.join(' ')
 }
 
+/** O singură mutare, numerotată: „6.cxd4" la alb, „6…Nb6" la negru. */
+export function mutareNumerotata(uci: string[], index: number): string {
+  const joc = new Chess()
+  let san = ''
+  for (const u of uci.slice(0, index + 1)) {
+    san = translateNotation(joc.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san)
+  }
+  const nr = Math.floor(index / 2) + 1
+  return index % 2 === 0 ? `${nr}.${san}` : `${nr}…${san}`
+}
+
 /**
  * Cele patru formulări date de utilizator, prin rotaţie, ca să nu se repete.
  * Cu numele la genitiv (`nume_in_fraza`): „ne vom concentra pe studiul Apărării
