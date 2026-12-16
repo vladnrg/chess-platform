@@ -44,7 +44,8 @@ export function EditorCapitol() {
   const { lineId = '' } = useParams()
   const [parametri, setParametri] = useSearchParams()
   const v = Number(parametri.get('v') ?? 0) || 0
-  const alegeVarianta = (i: number) => setParametri(i ? { v: String(i) } : {})
+  const laSfarsit = parametri.get('pas') === 'final'
+  const alegeVarianta = (i: number, final = false) => setParametri({ ...(i ? { v: String(i) } : {}), ...(final ? { pas: 'final' } : {}) })
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['editor-capitol', lineId, v],
@@ -81,10 +82,24 @@ export function EditorCapitol() {
       </div>
       <div className="grid gap-6 lg:grid-cols-[230px_1fr]">
         <ListaVariante linie={data.linie} v={v} alege={alegeVarianta} />
-        <EditorVarianta key={`${lineId}-${v}`} date={data} v={v} reincarca={() => { void refetch() }} />
+        <EditorVarianta key={`${lineId}-${v}`} date={data} v={v} reincarca={() => { void refetch() }} vecine={vecine(data.linie, v, alegeVarianta, laSfarsit)} />
       </div>
     </div>
   )
+}
+
+/** Ordinea variantelor (pe studii, cum se parcurg în curs) şi vecinele celei deschise. */
+function vecine(linie: OpeningLine, v: number, alege: (i: number, final?: boolean) => void, laSfarsit: boolean) {
+  const toate = [0, ...(linie.variante ?? []).map((_, i) => i + 1)]
+  const ordine = linie.studii?.length ? [...new Set([...linie.studii.flatMap(s => s.variante), ...toate])] : toate
+  const loc = ordine.indexOf(v)
+  const dinainte = loc > 0 ? ordine[loc - 1] : null
+  const dupa = loc >= 0 && loc < ordine.length - 1 ? ordine[loc + 1] : null
+  return {
+    inapoi: dinainte === null ? null : () => alege(dinainte, true),
+    inainte: dupa === null ? null : () => alege(dupa),
+    laSfarsit,
+  }
 }
 
 /** Variantele capitolului, pe studii când capitolul le are. */
@@ -153,14 +168,20 @@ function useEvaluari(fenuri: string[], primaImportanta: number) {
   }, [fenuri, noi])
 }
 
-function EditorVarianta({ date, v, reincarca }: { date: Date; v: number; reincarca: () => void }) {
+function EditorVarianta({ date, v, reincarca, vecine }: {
+  date: Date
+  v: number
+  reincarca: () => void
+  /** Variantele de dinainte şi de după, în ordinea studiilor; `laSfarsit` = deschide la final. */
+  vecine: { inapoi: (() => void) | null; inainte: (() => void) | null; laSfarsit: boolean }
+}) {
   const { linie, principala, varianta } = date
   const mutari = useMemo(() => varianta.moves_uci.split(' ').filter(Boolean), [varianta.moves_uci])
   const mutariPrincipale = useMemo(() => principala.moves_uci.split(' ').filter(Boolean), [principala.moves_uci])
   const despartire = v > 0 ? prefixComun(mutari, mutariPrincipale) : 0
   const pozitii = useMemo(() => pozitiiVarianta(mutari), [mutari])
   const culoare = linie.user_color
-  const aNoastra = (p: number) => (p % 2 === 0) === (culoare === 'white')
+  const aNoastra = useCallback((p: number) => (p % 2 === 0) === (culoare === 'white'), [culoare])
   const fenuri = useMemo(() => pozitii.map(p => p.fen), [pozitii])
   const evaluari = useEvaluari(fenuri, despartire)
 
@@ -196,87 +217,141 @@ function EditorVarianta({ date, v, reincarca }: { date: Date; v: number; reincar
   // Unde stă textul unei chei: înainte de despărţire e al liniei principale.
   const proprietar = (k: number) => (v > 0 && k < despartire ? 0 : v)
 
-  const baloane: number[] = []
-  for (let p = 0; p < mutari.length; p++) if (aNoastra(p)) baloane.push(p)
+  // Paşii: baloanele (câte unul înaintea fiecărei mutări a noastre) şi finalul.
+  // Într-o variantă, baloanele de dinaintea despărţirii sunt ale liniei
+  // principale, deja trecute: ascunse, cu un buton care le arată (2026-12-16).
+  const [cuInceputul, setCuInceputul] = useState(false)
+  const pasi = useMemo(() => {
+    const rez: number[] = []
+    for (let p = 0; p < mutari.length; p++) {
+      if (!aNoastra(p)) continue
+      if (v > 0 && !cuInceputul && p < despartire) continue
+      rez.push(p)
+    }
+    rez.push(-1) // finalul
+    return rez
+  }, [mutari.length, aNoastra, v, cuInceputul, despartire])
+  const [indice, setIndice] = useState(vecine.laSfarsit ? Number.MAX_SAFE_INTEGER : 0)
+  const i = Math.min(indice, pasi.length - 1)
+
+  const inapoi = useCallback(() => {
+    if (i > 0) setIndice(i - 1)
+    else vecine.inapoi?.()
+  }, [i, vecine])
+  const inainte = useCallback(() => {
+    if (i < pasi.length - 1) setIndice(i + 1)
+    else vecine.inainte?.()
+  }, [i, pasi.length, vecine])
+
+  // Săgeţile tastaturii mută între paşi, cât timp nu scrii într-un câmp.
+  useEffect(() => {
+    const laTasta = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable)) return
+      if (e.key === 'ArrowRight') { e.preventDefault(); inainte() }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); inapoi() }
+    }
+    window.addEventListener('keydown', laTasta)
+    return () => window.removeEventListener('keydown', laTasta)
+  }, [inainte, inapoi])
+
+  const p = pasi[i]
+  const eFinal = p === -1
+  const ultima = pozitii.length - 1
+  const kAdv = p - 1
+  const cheieAdv = kAdv >= 0 ? String(kAdv) : String(p)
+  const prop = eFinal ? v : proprietar(Number(cheieAdv))
+  const textPropriu = !eFinal && kAdv >= 0 && textul(String(p)) ? textul(String(p)) : null
+  const titlu = eFinal ? 'Finalul variantei' : `${kAdv >= 0 ? `${pozitii[kAdv].numerotat} / ` : ''}${pozitii[p].numerotat}`
 
   return (
     <div className="min-w-0">
-      <p className="mb-4 text-sm text-[#A0A0A0]">
-        Fiecare balon apare înaintea mutării noastre (săgeata aurie). Textul se salvează când ieşi din câmp.
-        Un paragraf „---” începe o pagină nouă. Motorul: Stockfish, adâncime {ADANCIME_EDITOR}.
-        {v > 0 && ` Baloanele dinaintea mutării ${pozitii[despartire]?.numerotat ?? ''} sunt ale liniei principale.`}
-      </p>
-      <div className="space-y-3">
-        {baloane.map(p => {
-          const kAdv = p - 1
-          const cheieAdv = kAdv >= 0 ? String(kAdv) : String(p)
-          const prop = proprietar(Number(cheieAdv))
-          const textPropriu = kAdv >= 0 && textul(String(p)) ? textul(String(p)) : null
-          return (
-            <div key={p} className="flex flex-col gap-4 rounded-lg border border-[#2A2A2A] bg-[#141414] p-3 sm:flex-row">
-              <TablaMica
-                id={`balon-${p}`}
-                fen={pozitii[p].fen}
-                orientare={culoare}
-                marcaje={varianta.move_marks?.[String(p)]}
-                fenControl={pozitii[p + 1]?.fen}
-                culoare={culoare}
-                mutare={mutari[p]}
-              />
-              <div className="min-w-0 flex-1 space-y-2">
-                <p className="text-sm font-semibold text-[#E8E8E8]">
-                  {kAdv >= 0 ? `${pozitii[kAdv].numerotat} / ` : ''}{pozitii[p].numerotat}
-                  {prop !== v && <span className="ml-2 text-xs font-normal text-[#A0A0A0]">(din linia principală: schimbarea se vede în toate variantele)</span>}
-                </p>
-                {kAdv >= 0 && <NotaMotor eticheta="Adversarul" judecata={judeca(kAdv)} />}
-                <NotaMotor eticheta="Noi" judecata={judeca(p)} />
-                {p === (culoare === 'white' ? 0 : 1) && varianta.intro && (
-                  <p className="text-xs text-[#E2B340]">La prima mutare, balonul arată introducerea capitolului, nu textul de aici.</p>
-                )}
-                {varianta.move_comments?.[String(p)] && (
-                  <p className="text-xs text-[#E2B340]">Balonul acesta foloseşte un text vechi din „move_comments”, care are întâietate: spune-i lui Claude să-l scoată.</p>
-                )}
-                <CampText
-                  key={`${prop}-${cheieAdv}-${textul(cheieAdv)}`}
-                  initial={textul(cheieAdv)}
-                  salveaza={t => salveazaText(proprietar(Number(cheieAdv)), cheieAdv, t)}
-                />
-                {textPropriu !== null && (
-                  <>
-                    <p className="text-xs text-[#A0A0A0]">A doua parte a balonului (text vechi, pus pe mutarea noastră):</p>
-                    <CampText
-                      key={`${proprietar(p)}-${p}-${textPropriu}`}
-                      initial={textPropriu}
-                      salveaza={t => salveazaText(proprietar(p), String(p), t)}
-                    />
-                  </>
-                )}
-              </div>
-            </div>
-          )
-        })}
+      {/* Navigarea: paşii variantei, cu săgeţile de pe ecran sau de pe tastatură. */}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <button onClick={inapoi} disabled={i === 0 && !vecine.inapoi} className="rounded-md border border-[#2A2A2A] px-3 py-1.5 text-sm text-[#E8E8E8] hover:bg-[#1C1C1C] disabled:opacity-40">
+          ← Înapoi
+        </button>
+        <button onClick={inainte} disabled={i === pasi.length - 1 && !vecine.inainte} className="rounded-md border border-[#2A2A2A] px-3 py-1.5 text-sm text-[#E8E8E8] hover:bg-[#1C1C1C] disabled:opacity-40">
+          {i === pasi.length - 1 && vecine.inainte ? 'Varianta următoare →' : 'Înainte →'}
+        </button>
+        <span className="text-sm text-[#A0A0A0]">Pasul {i + 1} din {pasi.length} · săgeţile de pe tastatură merg şi ele</span>
+        {v > 0 && despartire > 0 && (
+          <button onClick={() => { setCuInceputul(c => !c); setIndice(0) }} className="ml-auto text-xs text-[#A0A0A0] underline-offset-2 hover:text-[#E8E8E8] hover:underline">
+            {cuInceputul ? 'Ascunde începutul din linia principală' : 'Arată şi începutul din linia principală'}
+          </button>
+        )}
+      </div>
+      <div className="mb-4 flex flex-wrap gap-1">
+        {pasi.map((q, j) => (
+          <button
+            key={q}
+            onClick={() => setIndice(j)}
+            className={`rounded px-2 py-0.5 text-xs ${j === i ? 'bg-[#2A2410] text-[#E2B340]' : 'text-[#A0A0A0] hover:bg-[#1C1C1C]'}`}
+          >
+            {q === -1 ? 'Final' : pozitii[q].numerotat}
+          </button>
+        ))}
+      </div>
 
-        {/* Finalul variantei */}
-        <div className="flex flex-col gap-4 rounded-lg border border-[#3A3420] bg-[#16140E] p-3 sm:flex-row">
-          <TablaMica
-            id="final"
-            fen={pozitii[pozitii.length - 1].fen}
-            orientare={culoare}
-            marcaje={varianta.move_marks?.final}
-            fenControl={pozitii[pozitii.length - 1].fen}
-            culoare={culoare}
-            sagetiFinal={varianta.final_arrows ?? undefined}
-          />
-          <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-sm font-semibold text-[#E2B340]">Finalul variantei</p>
-            <NotaPozitie evaluare={evaluari[pozitii[pozitii.length - 1].fen]} fen={pozitii[pozitii.length - 1].fen} />
+      <div className={`flex flex-col gap-5 rounded-lg border p-4 md:flex-row ${eFinal ? 'border-[#3A3420] bg-[#16140E]' : 'border-[#2A2A2A] bg-[#141414]'}`}>
+        <TablaMica
+          key={`tabla-${p}`}
+          id={eFinal ? 'final' : `balon-${p}`}
+          fen={pozitii[eFinal ? ultima : p].fen}
+          orientare={culoare}
+          marcaje={eFinal ? varianta.move_marks?.final : varianta.move_marks?.[String(p)]}
+          fenControl={pozitii[eFinal ? ultima : p + 1]?.fen}
+          culoare={culoare}
+          mutare={eFinal ? undefined : mutari[p]}
+          sagetiFinal={eFinal ? varianta.final_arrows ?? undefined : undefined}
+        />
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className={`text-base font-semibold ${eFinal ? 'text-[#E2B340]' : 'text-[#E8E8E8]'}`}>
+            {titlu}
+            {prop !== v && <span className="ml-2 text-xs font-normal text-[#A0A0A0]">(din linia principală: schimbarea se vede în toate variantele)</span>}
+          </p>
+          {eFinal ? (
+            <NotaPozitie evaluare={evaluari[pozitii[ultima].fen]} fen={pozitii[ultima].fen} />
+          ) : (
+            <>
+              {kAdv >= 0 && <NotaMotor eticheta="Adversarul" judecata={judeca(kAdv)} />}
+              <NotaMotor eticheta="Noi" judecata={judeca(p)} />
+            </>
+          )}
+          {!eFinal && p === (culoare === 'white' ? 0 : 1) && varianta.intro && (
+            <p className="text-xs text-[#E2B340]">La prima mutare, balonul arată introducerea capitolului, nu textul de aici.</p>
+          )}
+          {!eFinal && varianta.move_comments?.[String(p)] && (
+            <p className="text-xs text-[#E2B340]">Balonul acesta foloseşte un text vechi din „move_comments”, care are întâietate: spune-i lui Claude să-l scoată.</p>
+          )}
+          {eFinal ? (
             <CampText
               key={`final-${v}-${varianta.final_text ?? ''}`}
               initial={varianta.final_text ?? ''}
               salveaza={t => salveazaText(v, 'final', t)}
-              randuri={5}
+              randuri={8}
             />
-          </div>
+          ) : (
+            <CampText
+              key={`${prop}-${cheieAdv}-${textul(cheieAdv)}`}
+              initial={textul(cheieAdv)}
+              salveaza={t => salveazaText(proprietar(Number(cheieAdv)), cheieAdv, t)}
+              randuri={6}
+            />
+          )}
+          {textPropriu !== null && (
+            <>
+              <p className="text-xs text-[#A0A0A0]">A doua parte a balonului (text vechi, pus pe mutarea noastră):</p>
+              <CampText
+                key={`${proprietar(p)}-${p}-${textPropriu}`}
+                initial={textPropriu}
+                salveaza={t => salveazaText(proprietar(p), String(p), t)}
+              />
+            </>
+          )}
+          <p className="pt-2 text-xs text-[#707070]">
+            Textul se salvează când ieşi din câmp. Un paragraf „---” începe o pagină nouă. Motorul: Stockfish, adâncime {ADANCIME_EDITOR}.
+          </p>
         </div>
       </div>
 
@@ -392,7 +467,10 @@ function TablaMica({ id, fen, orientare, marcaje, fenControl, culoare, mutare, s
   }
 
   return (
-    <div className="w-full shrink-0 sm:w-[260px]">
+    // self-start + aspect-square: în rândul flex, cutia se întindea cât textul de
+    // alături, iar tabla ieşea mai înaltă decât lată, cu săgeţile pe lângă piese.
+    <div className="w-full max-w-[440px] shrink-0 self-start md:w-[440px]">
+      <div className="aspect-square w-full">
       <Chessboard
         options={{
           id: `editor-${id}`,
@@ -408,6 +486,7 @@ function TablaMica({ id, fen, orientare, marcaje, fenControl, culoare, mutare, s
           showNotation: false,
         }}
       />
+      </div>
       {pagini > 1 && (
         <div className="mt-1 flex items-center justify-center gap-1">
           {Array.from({ length: pagini }, (_, i) => (
@@ -492,7 +571,7 @@ function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
         Pentru mutările noi apar apoi baloane goale, în care scrii textul.
       </p>
       <div className="mt-4 flex flex-col gap-4 md:flex-row">
-        <div className="relative w-full shrink-0 md:w-[420px]">
+        <div className="relative w-full max-w-[420px] shrink-0 self-start md:w-[420px]">
           <Chessboard
             options={{
               id: 'editor-prelungire',
