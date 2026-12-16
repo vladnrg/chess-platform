@@ -94,7 +94,7 @@ async function variantaPrincipala(opening: OpeningLine): Promise<TrainerLine> {
     move_marks: { ...(opening.move_marks ?? {}), ...decaleaza(plan.move_marks as MarcajeMutari | null, n) },
     // Încheierea e a capătului nou al variantei, adică a fostului joc de mijloc.
     final_text: plan.final_text ?? opening.final_text ?? null,
-    final_arrows: (plan.final_arrows as { from: string; to: string; color?: 'green' | 'red' }[] | null) ?? opening.final_arrows ?? null,
+    final_arrows: (plan.final_arrows as { from: string; to: string; color?: 'green' | 'red' | 'gold' }[] | null) ?? opening.final_arrows ?? null,
   }
 }
 

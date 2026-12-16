@@ -419,7 +419,7 @@ function TablaMica({ id, fen, orientare, marcaje, fenControl, culoare, mutare, s
   fenControl?: string
   culoare: 'white' | 'black'
   mutare?: string
-  sagetiFinal?: { from: string; to: string; color?: 'green' | 'red' }[]
+  sagetiFinal?: { from: string; to: string; color?: 'green' | 'red' | 'gold' }[]
 }) {
   const { lightSquareStyle, darkSquareStyle } = useBoardTheme()
   const pagini = marcaje?.pagini?.length ?? 0

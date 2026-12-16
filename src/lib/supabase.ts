@@ -239,7 +239,7 @@ export interface MiddlegamePlanRow {
   move_comments?: Record<string, string> | null
   move_hints?: Record<string, string> | null
   final_text?: string | null
-  final_arrows?: { from: string; to: string; color?: 'green' | 'red' }[] | null
+  final_arrows?: { from: string; to: string; color?: 'green' | 'red' | 'gold' }[] | null
   move_marks?: MarcajeMutari | null
 }
 

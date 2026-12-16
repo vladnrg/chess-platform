@@ -19,7 +19,9 @@ const get = async q => (await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/${q}`, { h
 const linii = await get('opening_lines?select=id,variation_name,moves_uci,move_explanations,final_text,variante&limit=5000')
 const planuri = await get('middlegame_plans?select=opening_line_id,moves_uci,move_explanations,final_text&limit=5000')
 const planDe = Object.fromEntries(planuri.map(p => [p.opening_line_id, p]))
-const NOTA = /\[[^\]]*\]/g
+// Între [ ], dar şi fără ele: utilizatorul scrie uneori nota ca frază obişnuită
+// („Ilustreaza secventa … prin sageti, fa highlight pe f2.”, 2026-12-16).
+const NOTA = /\[[^\]]*\]|\(?[^.!?\n(]*\b(?:[Ii]lustreaz[aă]|highlight|săgeţ[ia] verde|sageti)\b[^.!?\n)]*[.!?)]*\)?/g
 
 function sanPana(mutari, pana) {
   const j = new Chess()

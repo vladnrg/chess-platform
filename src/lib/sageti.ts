@@ -27,6 +27,9 @@ export const OPTIUNI_SAGETI = {
 export const CULORI_SAGETI = {
   green: '#6CC24A',
   red: '#EE4B36',
+  // Auriul mutării de jucat, pentru o mutare a noastră arătată în final fără să
+  // fie jucată pe tablă (cerut pe 2026-12-16, la 11…Ng4 din Giuoco Piano: f3).
+  gold: 'rgba(226,179,64,0.9)',
 } as const
 
 /**
