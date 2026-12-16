@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Chess, type Square } from 'chess.js'
 import { Chessboard, type Arrow } from 'react-chessboard'
@@ -35,6 +35,8 @@ const CONTROL = { alLui: 'rgba(21,128,61,0.8)', alMeu: 'rgba(185,28,28,0.75)', g
 type Date = {
   linie: OpeningLine
   curs: { title: string; slug: string } | null
+  /** Capitolele aceluiaşi curs, pentru alegerea de sus din listă. */
+  capitole: { id: string; variation_name: string }[]
   principala: TrainerLine
   varianta: TrainerLine
 }
@@ -56,7 +58,8 @@ export function EditorCapitol() {
       const principala = await incarcaLinie('opening', 'guided', lineId, 0)
       const varianta = v > 0 ? await incarcaLinie('opening', 'guided', lineId, v) : principala
       if (!principala || !varianta) return null
-      return { linie: linie as OpeningLine, curs, principala, varianta }
+      const { data: capitole } = await supabase.from('opening_lines').select('id, variation_name, order_index').eq('course_id', linie.course_id).order('order_index')
+      return { linie: linie as OpeningLine, curs, capitole: capitole ?? [], principala, varianta }
     },
     enabled: esteEditor === true && !!lineId,
     staleTime: 0,
@@ -67,7 +70,7 @@ export function EditorCapitol() {
   if (isLoading || !data) return <div className="p-8">{isLoading ? <Spinner /> : <p className="text-[#A0A0A0]">Capitolul nu a fost găsit.</p>}</div>
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
+    <div className="mx-auto max-w-[1600px] px-4 py-6">
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Link to="/editor" className="text-sm text-[#A0A0A0] hover:text-[#E8E8E8]">← Toate cursurile</Link>
         <h1 className="text-xl font-bold text-[#F0F0F0]">{data.curs?.title} · {data.linie.variation_name}</h1>
@@ -81,7 +84,7 @@ export function EditorCapitol() {
         )}
       </div>
       <div className="grid gap-6 lg:grid-cols-[230px_1fr]">
-        <ListaVariante linie={data.linie} v={v} alege={alegeVarianta} />
+        <ListaVariante linie={data.linie} capitole={data.capitole} v={v} alege={alegeVarianta} />
         <EditorVarianta key={`${lineId}-${v}`} date={data} v={v} reincarca={() => { void refetch() }} vecine={vecine(data.linie, v, alegeVarianta, laSfarsit)} />
       </div>
     </div>
@@ -103,12 +106,25 @@ function vecine(linie: OpeningLine, v: number, alege: (i: number, final?: boolea
 }
 
 /** Variantele capitolului, pe studii când capitolul le are. */
-function ListaVariante({ linie, v, alege }: { linie: OpeningLine; v: number; alege: (i: number) => void }) {
+function ListaVariante({ linie, capitole, v, alege }: { linie: OpeningLine; capitole: Date['capitole']; v: number; alege: (i: number) => void }) {
+  const navigheaza = useNavigate()
   const nume = (i: number) => i === 0 ? 'Linia principală' : linie.variante?.[i - 1]?.nume ?? `Varianta ${i}`
   const toate = [0, ...(linie.variante ?? []).map((_, i) => i + 1)]
   const grupuri = linie.studii?.length ? linie.studii.map(s => ({ titlu: s.titlu, variante: s.variante })) : [{ titlu: '', variante: toate }]
   return (
     <nav className="space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+      {capitole.length > 1 && (
+        <label className="block">
+          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-[#707070]">Capitolul</span>
+          <select
+            value={linie.id}
+            onChange={e => navigheaza(`/editor/${e.target.value}`)}
+            className="w-full rounded-md border border-[#2A2A2A] bg-[#0E0E0E] px-2 py-1.5 text-sm text-[#E8E8E8] outline-none focus:border-[#E2B340]"
+          >
+            {capitole.map((c, i) => <option key={c.id} value={c.id}>{i + 1}. {c.variation_name}</option>)}
+          </select>
+        </label>
+      )}
       {grupuri.map((g, gi) => (
         <div key={gi}>
           {g.titlu && <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#707070]">{g.titlu}</p>}
@@ -305,7 +321,7 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
           mutare={eFinal ? undefined : mutari[p]}
           sagetiFinal={eFinal ? varianta.final_arrows ?? undefined : undefined}
         />
-        <div className="min-w-0 flex-1 space-y-2">
+        <div className="w-full shrink-0 space-y-2 md:w-[346px]">
           <p className={`text-base font-semibold ${eFinal ? 'text-[#E2B340]' : 'text-[#E8E8E8]'}`}>
             {titlu}
             {prop !== v && <span className="ml-2 text-xs font-normal text-[#A0A0A0]">(din linia principală: schimbarea se vede în toate variantele)</span>}
@@ -469,8 +485,9 @@ function TablaMica({ id, fen, orientare, marcaje, fenControl, culoare, mutare, s
   return (
     // self-start + aspect-square: în rândul flex, cutia se întindea cât textul de
     // alături, iar tabla ieşea mai înaltă decât lată, cu săgeţile pe lângă piese.
-    <div className="w-full max-w-[440px] shrink-0 self-start md:w-[440px]">
-      <div className="aspect-square w-full">
+    // Mare, ca în curs (cerut pe 2026-12-16): cât încape pe înălţimea ecranului.
+    <div className="min-w-0 flex-1 self-start">
+      <div className="aspect-square w-full max-w-[calc(100vh-150px)]">
       <Chessboard
         options={{
           id: `editor-${id}`,
@@ -483,7 +500,6 @@ function TablaMica({ id, fen, orientare, marcaje, fenControl, culoare, mutare, s
           boardStyle: { borderRadius: 4 },
           lightSquareStyle,
           darkSquareStyle,
-          showNotation: false,
         }}
       />
       </div>
