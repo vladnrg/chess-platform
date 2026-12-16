@@ -323,6 +323,8 @@ export type Database = {
       profiles: TableDef<Profile, 'created_at'>
       // Conturile cu tot conţinutul cursurilor deblocat (migrarea 163); doar citire.
       continut_deblocat: TableDef<{ user_id: string; motiv: string; creat_la: string }, 'creat_la'>
+      // Cine poate folosi editorul de cursuri (migrarea 192); doar citire.
+      editori_cursuri: TableDef<{ user_id: string; creat_la: string }, 'creat_la'>
       courses: TableDef<Course, Generated>
       lessons: TableDef<Lesson, 'id'>
       puzzles: TableDef<Puzzle, never>
@@ -509,6 +511,17 @@ export type Database = {
       set_title: {
         /** `null` scoate titlul. Serverul verifică dacă e deblocat. */
         Args: { p_title: string | null }
+        Returns: void
+      }
+      // Editorul de cursuri (migrarea 192). Varianta 0 = linia principală, k = variante[k - 1].
+      /** Textul unui balon (cheia = semi-mutarea adversarului) sau `final`; text gol = şters. */
+      editor_text: {
+        Args: { p_linie: string; p_varianta: number; p_cheie: string; p_text: string }
+        Returns: void
+      }
+      /** Toate mutările variantei, UCI cu spaţii; ce trece de capătul nou se şterge. */
+      editor_mutari: {
+        Args: { p_linie: string; p_varianta: number; p_mutari: string }
         Returns: void
       }
       wins_leaderboard: {

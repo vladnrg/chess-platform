@@ -19,6 +19,7 @@ import { RezumatCapitol } from '@/components/courses/RezumatCapitol'
 import { salveazaVarianta, type RezultatCapitol } from '@/lib/rezultat-capitol'
 import { incarcaLinie, type TrainerLine } from '@/lib/trainer-line'
 import { useAuth } from '@/hooks/useAuth'
+import { useEsteEditor } from '@/hooks/useEsteEditor'
 import { useBoardTheme } from '@/hooks/useBoardTheme'
 import { Button } from '@/components/ui/Button'
 import { Spinner } from '@/components/ui/Spinner'
@@ -374,6 +375,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   const { lightSquareStyle, darkSquareStyle } = useBoardTheme()
   const isGuided = mode === 'guided'
   const isTrap = stage === 'trap'
+  const esteEditor = useEsteEditor()
   const savedDoneRef = useRef(false)
   const navigate = useNavigate()
   // Fiecare variantă e o etapă de studiu şi una de exersare, pe rând (cerut pe
@@ -1127,6 +1129,15 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             <p className="truncate text-[17.5px] text-[#A0A0A0]">{etichetaCapitol}</p>
           </div>
         </div>
+        {/* Doar pentru editori (migrarea 192): varianta deschisă direct în editor. */}
+        {esteEditor && !isTrap && lineId && (
+          <Link
+            to={`/editor/${lineId}${varianta ? `?v=${varianta}` : ''}`}
+            className="ml-auto flex-shrink-0 rounded-md border border-[#2A2A2A] px-2.5 py-1 text-sm text-[#E2B340] hover:bg-[#1C1C1C]"
+          >
+            Editează
+          </Link>
+        )}
         <span className={`flex-shrink-0 rounded-full border px-2.5 py-1 text-[17.5px] font-medium ${
           line.user_color === 'white'
             ? 'border-[#F0F0F0] bg-[#F0F0F0] text-black'

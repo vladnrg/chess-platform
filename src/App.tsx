@@ -48,6 +48,8 @@ const SpecialePage = lazyPagina(() => import('@/pages/Speciale/SpecialePage').th
 const ArenaRunPage = lazyPagina(() => import('@/pages/ArenaRunPage').then(m => ({ default: m.ArenaRunPage })))
 const BreakPage = lazyPagina(() => import('@/pages/BreakPage').then(m => ({ default: m.BreakPage })))
 const ParentalConfirmPage = lazyPagina(() => import('@/pages/ParentalConfirmPage').then(m => ({ default: m.ParentalConfirmPage })))
+const EditorCursuri = lazyPagina(() => import('@/pages/Editor/EditorCursuri').then(m => ({ default: m.EditorCursuri })))
+const EditorCapitol = lazyPagina(() => import('@/pages/Editor/EditorCapitol').then(m => ({ default: m.EditorCapitol })))
 const ParentalStatsPage = lazyPagina(() => import('@/pages/ParentalStatsPage').then(m => ({ default: m.ParentalStatsPage })))
 
 const queryClient = new QueryClient({
@@ -132,6 +134,9 @@ function AppRoutes() {
         <Route path="/proba" element={<Navigate to="/speciale" replace />} />
         <Route path="/speciale" element={<SpecialePage />} />
         <Route path="/proba/joc" element={<ArenaRunPage />} />
+        {/* Editorul de cursuri (migrarea 192): doar pentru conturile din editori_cursuri. */}
+        <Route path="/editor" element={<EditorCursuri />} />
+        <Route path="/editor/:lineId" element={<EditorCapitol />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

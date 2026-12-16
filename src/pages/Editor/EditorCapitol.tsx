@@ -1,0 +1,543 @@
+import { useEffect, useMemo, useState, useCallback } from 'react'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { Chess, type Square } from 'chess.js'
+import { Chessboard, type Arrow } from 'react-chessboard'
+import toast from 'react-hot-toast'
+import { supabase } from '@/lib/supabase'
+import { incarcaLinie, type TrainerLine } from '@/lib/trainer-line'
+import { useEsteEditor } from '@/hooks/useEsteEditor'
+import { useStockfish } from '@/hooks/useStockfish'
+import { useBoardTheme } from '@/hooks/useBoardTheme'
+import { usePromovare } from '@/hooks/usePromovare'
+import { CULORI_SAGETI, OPTIUNI_SAGETI } from '@/lib/sageti'
+import { Spinner } from '@/components/ui/Spinner'
+import {
+  ADANCIME_EDITOR, evaluareSalvata, judecaMutarea, pozitiiVarianta, prefixComun,
+  salveazaEvaluarea, type EvaluareMotor, type JudecataMutarii,
+} from '@/lib/editor-curs'
+import type { MarcajTabla, MarcajeMutari, OpeningLine } from '@/types'
+
+/**
+ * Editorul unui capitol (cerut pe 2026-12-16): fiecare balon al variantei cu
+ * tabla lui, părerea motorului despre mutări şi textul, care se scrie direct
+ * aici şi se salvează când ieşi din câmp. Sub baloane, tabla pe care se
+ * prelungeşte varianta mutând piesele.
+ *
+ * Înainte, textele veneau pe capturi de ecran şi treceau prin migrări scrise de
+ * mână; o singură variantă prelungită a durat o oră.
+ */
+
+const SAGEATA_MUTARE = 'rgba(226,179,64,0.9)'
+const CAMP_CHEIE = 'rgba(236,72,153,0.7)'
+const CONTROL = { alLui: 'rgba(21,128,61,0.8)', alMeu: 'rgba(185,28,28,0.75)', gol: 'rgba(59,130,246,0.65)' } as const
+
+type Date = {
+  linie: OpeningLine
+  curs: { title: string; slug: string } | null
+  principala: TrainerLine
+  varianta: TrainerLine
+}
+
+export function EditorCapitol() {
+  const esteEditor = useEsteEditor()
+  const { lineId = '' } = useParams()
+  const [parametri, setParametri] = useSearchParams()
+  const v = Number(parametri.get('v') ?? 0) || 0
+  const alegeVarianta = (i: number) => setParametri(i ? { v: String(i) } : {})
+
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ['editor-capitol', lineId, v],
+    queryFn: async (): Promise<Date | null> => {
+      const { data: linie } = await supabase.from('opening_lines').select('*').eq('id', lineId).single()
+      if (!linie) return null
+      const { data: curs } = await supabase.from('courses').select('title, slug').eq('id', linie.course_id).single()
+      const principala = await incarcaLinie('opening', 'guided', lineId, 0)
+      const varianta = v > 0 ? await incarcaLinie('opening', 'guided', lineId, v) : principala
+      if (!principala || !varianta) return null
+      return { linie: linie as OpeningLine, curs, principala, varianta }
+    },
+    enabled: esteEditor === true && !!lineId,
+    staleTime: 0,
+  })
+
+  if (esteEditor === undefined) return <div className="p-8"><Spinner /></div>
+  if (!esteEditor) return <Navigate to="/courses" replace />
+  if (isLoading || !data) return <div className="p-8">{isLoading ? <Spinner /> : <p className="text-[#A0A0A0]">Capitolul nu a fost găsit.</p>}</div>
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-6">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Link to="/editor" className="text-sm text-[#A0A0A0] hover:text-[#E8E8E8]">← Toate cursurile</Link>
+        <h1 className="text-xl font-bold text-[#F0F0F0]">{data.curs?.title} · {data.linie.variation_name}</h1>
+        {data.curs && (
+          <Link
+            to={`/courses/${data.curs.slug}/guided/${lineId}${v ? `?v=${v}` : ''}`}
+            className="ml-auto rounded-md border border-[#2A2A2A] px-3 py-1.5 text-sm text-[#E2B340] hover:bg-[#1C1C1C]"
+          >
+            Vezi varianta în curs
+          </Link>
+        )}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[230px_1fr]">
+        <ListaVariante linie={data.linie} v={v} alege={alegeVarianta} />
+        <EditorVarianta key={`${lineId}-${v}`} date={data} v={v} reincarca={() => { void refetch() }} />
+      </div>
+    </div>
+  )
+}
+
+/** Variantele capitolului, pe studii când capitolul le are. */
+function ListaVariante({ linie, v, alege }: { linie: OpeningLine; v: number; alege: (i: number) => void }) {
+  const nume = (i: number) => i === 0 ? 'Linia principală' : linie.variante?.[i - 1]?.nume ?? `Varianta ${i}`
+  const toate = [0, ...(linie.variante ?? []).map((_, i) => i + 1)]
+  const grupuri = linie.studii?.length ? linie.studii.map(s => ({ titlu: s.titlu, variante: s.variante })) : [{ titlu: '', variante: toate }]
+  return (
+    <nav className="space-y-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+      {grupuri.map((g, gi) => (
+        <div key={gi}>
+          {g.titlu && <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#707070]">{g.titlu}</p>}
+          <ul className="space-y-0.5">
+            {g.variante.map(i => (
+              <li key={i}>
+                <button
+                  onClick={() => alege(i)}
+                  className={`w-full rounded px-2 py-1 text-left text-sm ${i === v ? 'bg-[#2A2410] text-[#E2B340]' : 'text-[#C8C8C8] hover:bg-[#1C1C1C]'}`}
+                >
+                  {nume(i)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+}
+
+/** Evaluările motorului pentru fiecare poziţie a variantei, făcute pe rând, una câte una. */
+function useEvaluari(fenuri: string[], primaImportanta: number) {
+  const { evalPosition } = useStockfish()
+  // Doar evaluările făcute acum; cele de altădată se citesc din browser la randare.
+  const [noi, setNoi] = useState<Record<string, EvaluareMotor>>({})
+
+  useEffect(() => {
+    let oprit = false
+    // Întâi poziţiile de la despărţire încolo, cele pe care le editezi.
+    const taietura = Math.max(0, primaImportanta - 1)
+    const ordine = [...fenuri.slice(taietura), ...fenuri.slice(0, taietura)]
+    void (async () => {
+      for (const f of ordine) {
+        if (oprit) return
+        if (evaluareSalvata(f)) continue
+        try {
+          const e = await evalPosition(f, ADANCIME_EDITOR)
+          if (oprit) return
+          salveazaEvaluarea(f, e)
+          setNoi(prev => ({ ...prev, [f]: e }))
+        } catch {
+          // O poziţie care nu se evaluează (motorul a întârziat) rămâne fără notă.
+        }
+      }
+    })()
+    return () => { oprit = true }
+  }, [fenuri, primaImportanta, evalPosition])
+
+  return useMemo(() => {
+    const toate: Record<string, EvaluareMotor> = {}
+    for (const f of fenuri) {
+      const e = noi[f] ?? evaluareSalvata(f)
+      if (e) toate[f] = e
+    }
+    return toate
+  }, [fenuri, noi])
+}
+
+function EditorVarianta({ date, v, reincarca }: { date: Date; v: number; reincarca: () => void }) {
+  const { linie, principala, varianta } = date
+  const mutari = useMemo(() => varianta.moves_uci.split(' ').filter(Boolean), [varianta.moves_uci])
+  const mutariPrincipale = useMemo(() => principala.moves_uci.split(' ').filter(Boolean), [principala.moves_uci])
+  const despartire = v > 0 ? prefixComun(mutari, mutariPrincipale) : 0
+  const pozitii = useMemo(() => pozitiiVarianta(mutari), [mutari])
+  const culoare = linie.user_color
+  const aNoastra = (p: number) => (p % 2 === 0) === (culoare === 'white')
+  const fenuri = useMemo(() => pozitii.map(p => p.fen), [pozitii])
+  const evaluari = useEvaluari(fenuri, despartire)
+
+  const judeca = (p: number): JudecataMutarii | null => {
+    const a = evaluari[pozitii[p]?.fen]
+    const b = evaluari[pozitii[p + 1]?.fen]
+    return a && b && mutari[p] ? judecaMutarea(pozitii[p].fen, mutari[p], a, b) : null
+  }
+
+  // Scrierea unui text, plus preluarea lui în variantele care trec prin aceeaşi
+  // poziţie, cu aceeaşi mutare a noastră (regula din 2026-12-14: aceeaşi
+  // poziţie, acelaşi text).
+  const salveazaText = useCallback(async (varIdx: number, cheie: string, text: string) => {
+    const { error } = await supabase.rpc('editor_text', { p_linie: linie.id, p_varianta: varIdx, p_cheie: cheie, p_text: text })
+    if (error) throw new Error(error.message)
+    if (varIdx > 0 && /^\d+$/.test(cheie)) {
+      const k = Number(cheie)
+      const ale = (linie.variante?.[varIdx - 1]?.moves_uci ?? '').split(' ').filter(Boolean)
+      const preluate: string[] = []
+      for (const [j, alta] of (linie.variante ?? []).entries()) {
+        if (j + 1 === varIdx) continue
+        const m = alta.moves_uci.split(' ').filter(Boolean)
+        if (prefixComun(m, ale) < k + 2 || k < prefixComun(m, mutariPrincipale)) continue
+        const r = await supabase.rpc('editor_text', { p_linie: linie.id, p_varianta: j + 1, p_cheie: cheie, p_text: text })
+        if (!r.error) preluate.push(alta.nume)
+      }
+      if (preluate.length) toast.success(`Preluat şi în: ${preluate.join(', ')}`, { duration: 6000 })
+    }
+    reincarca()
+  }, [linie, mutariPrincipale, reincarca])
+
+  const textul = (cheie: string) => varianta.move_explanations?.[cheie] ?? ''
+  // Unde stă textul unei chei: înainte de despărţire e al liniei principale.
+  const proprietar = (k: number) => (v > 0 && k < despartire ? 0 : v)
+
+  const baloane: number[] = []
+  for (let p = 0; p < mutari.length; p++) if (aNoastra(p)) baloane.push(p)
+
+  return (
+    <div className="min-w-0">
+      <p className="mb-4 text-sm text-[#A0A0A0]">
+        Fiecare balon apare înaintea mutării noastre (săgeata aurie). Textul se salvează când ieşi din câmp.
+        Un paragraf „---” începe o pagină nouă. Motorul: Stockfish, adâncime {ADANCIME_EDITOR}.
+        {v > 0 && ` Baloanele dinaintea mutării ${pozitii[despartire]?.numerotat ?? ''} sunt ale liniei principale.`}
+      </p>
+      <div className="space-y-3">
+        {baloane.map(p => {
+          const kAdv = p - 1
+          const cheieAdv = kAdv >= 0 ? String(kAdv) : String(p)
+          const prop = proprietar(Number(cheieAdv))
+          const textPropriu = kAdv >= 0 && textul(String(p)) ? textul(String(p)) : null
+          return (
+            <div key={p} className="flex flex-col gap-4 rounded-lg border border-[#2A2A2A] bg-[#141414] p-3 sm:flex-row">
+              <TablaMica
+                id={`balon-${p}`}
+                fen={pozitii[p].fen}
+                orientare={culoare}
+                marcaje={varianta.move_marks?.[String(p)]}
+                fenControl={pozitii[p + 1]?.fen}
+                culoare={culoare}
+                mutare={mutari[p]}
+              />
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="text-sm font-semibold text-[#E8E8E8]">
+                  {kAdv >= 0 ? `${pozitii[kAdv].numerotat} / ` : ''}{pozitii[p].numerotat}
+                  {prop !== v && <span className="ml-2 text-xs font-normal text-[#A0A0A0]">(din linia principală: schimbarea se vede în toate variantele)</span>}
+                </p>
+                {kAdv >= 0 && <NotaMotor eticheta="Adversarul" judecata={judeca(kAdv)} />}
+                <NotaMotor eticheta="Noi" judecata={judeca(p)} />
+                {p === (culoare === 'white' ? 0 : 1) && varianta.intro && (
+                  <p className="text-xs text-[#E2B340]">La prima mutare, balonul arată introducerea capitolului, nu textul de aici.</p>
+                )}
+                {varianta.move_comments?.[String(p)] && (
+                  <p className="text-xs text-[#E2B340]">Balonul acesta foloseşte un text vechi din „move_comments”, care are întâietate: spune-i lui Claude să-l scoată.</p>
+                )}
+                <CampText
+                  key={`${prop}-${cheieAdv}-${textul(cheieAdv)}`}
+                  initial={textul(cheieAdv)}
+                  salveaza={t => salveazaText(proprietar(Number(cheieAdv)), cheieAdv, t)}
+                />
+                {textPropriu !== null && (
+                  <>
+                    <p className="text-xs text-[#A0A0A0]">A doua parte a balonului (text vechi, pus pe mutarea noastră):</p>
+                    <CampText
+                      key={`${proprietar(p)}-${p}-${textPropriu}`}
+                      initial={textPropriu}
+                      salveaza={t => salveazaText(proprietar(p), String(p), t)}
+                    />
+                  </>
+                )}
+              </div>
+            </div>
+          )
+        })}
+
+        {/* Finalul variantei */}
+        <div className="flex flex-col gap-4 rounded-lg border border-[#3A3420] bg-[#16140E] p-3 sm:flex-row">
+          <TablaMica
+            id="final"
+            fen={pozitii[pozitii.length - 1].fen}
+            orientare={culoare}
+            marcaje={varianta.move_marks?.final}
+            fenControl={pozitii[pozitii.length - 1].fen}
+            culoare={culoare}
+            sagetiFinal={varianta.final_arrows ?? undefined}
+          />
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="text-sm font-semibold text-[#E2B340]">Finalul variantei</p>
+            <NotaPozitie evaluare={evaluari[pozitii[pozitii.length - 1].fen]} fen={pozitii[pozitii.length - 1].fen} />
+            <CampText
+              key={`final-${v}-${varianta.final_text ?? ''}`}
+              initial={varianta.final_text ?? ''}
+              salveaza={t => salveazaText(v, 'final', t)}
+              randuri={5}
+            />
+          </div>
+        </div>
+      </div>
+
+      <Prelungire
+        mutari={mutari}
+        orientare={culoare}
+        despartire={despartire}
+        textePeste={(lung: number) => Object.keys(varianta.move_explanations ?? {}).filter(k => /^\d+$/.test(k) && Number(k) >= lung && Number(k) >= despartire).length}
+        salveaza={async (noi: string[]) => {
+          const { error } = await supabase.rpc('editor_mutari', { p_linie: linie.id, p_varianta: v, p_mutari: noi.join(' ') })
+          if (error) throw new Error(error.message)
+          reincarca()
+        }}
+      />
+    </div>
+  )
+}
+
+/** Un rând cu părerea motorului despre o mutare. */
+function NotaMotor({ eticheta, judecata }: { eticheta: string; judecata: JudecataMutarii | null }) {
+  if (!judecata) return <p className="text-xs text-[#707070]">{eticheta}: motorul calculează…</p>
+  const { pierde, ceaMaiBuna, evalCeaMaiBuna, evalJucata } = judecata
+  const culoare = pierde <= 30 ? 'text-[#4ADE80]' : pierde <= 100 ? 'text-[#FBBF24]' : 'text-[#FB7185]'
+  return (
+    <p className={`text-xs ${culoare}`}>
+      {eticheta}: {pierde <= 30
+        ? `cea mai bună sau la egalitate cu ea (${evalJucata})`
+        : `pierde ${(pierde / 100).toFixed(1).replace('.', ',')}: motorul preferă ${ceaMaiBuna} (${evalCeaMaiBuna}, faţă de ${evalJucata})`}
+    </p>
+  )
+}
+
+/** Evaluarea poziţiei de la capăt, pentru cine e la mutare. */
+function NotaPozitie({ evaluare, fen }: { evaluare?: EvaluareMotor; fen: string }) {
+  if (!evaluare) return <p className="text-xs text-[#707070]">Motorul calculează…</p>
+  const cine = fen.split(' ')[1] === 'w' ? 'albul' : 'negrul'
+  const san = (() => { try { return new Chess(fen).move({ from: evaluare.best.slice(0, 2), to: evaluare.best.slice(2, 4), promotion: 'q' }).san } catch { return evaluare.best } })()
+  const v = evaluare.mate !== undefined ? `mat în ${Math.abs(evaluare.mate)}` : (evaluare.cp / 100).toFixed(1).replace('.', ',')
+  return <p className="text-xs text-[#A0A0A0]">La mutare: {cine}. Cea mai bună continuare: {san} ({v} pentru {cine}).</p>
+}
+
+/** Câmpul de text: se salvează la ieşire sau cu Ctrl+Enter. */
+function CampText({ initial, salveaza, randuri = 3 }: { initial: string; salveaza: (t: string) => Promise<void>; randuri?: number }) {
+  const [text, setText] = useState(initial)
+  const [stare, setStare] = useState<'' | 'salvez' | 'salvat' | 'eroare'>('')
+  const [eroare, setEroare] = useState('')
+
+  const trimite = async () => {
+    if (text.trim() === initial.trim()) return
+    setStare('salvez')
+    try {
+      await salveaza(text)
+      setStare('salvat')
+    } catch (e) {
+      setStare('eroare')
+      setEroare(e instanceof Error ? e.message : String(e))
+    }
+  }
+
+  return (
+    <div>
+      <textarea
+        value={text}
+        onChange={e => { setText(e.target.value); setStare('') }}
+        onBlur={() => { void trimite() }}
+        onKeyDown={e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void trimite() }}
+        rows={Math.max(randuri, Math.ceil(text.length / 70))}
+        placeholder="Fără text încă."
+        className="w-full resize-y rounded-md border border-[#2A2A2A] bg-[#0E0E0E] p-2 text-[15px] leading-relaxed text-[#E8E8E8] outline-none focus:border-[#E2B340]"
+      />
+      <p className="h-4 text-xs">
+        {stare === 'salvez' && <span className="text-[#A0A0A0]">Se salvează…</span>}
+        {stare === 'salvat' && <span className="text-[#4ADE80]">Salvat ✓</span>}
+        {stare === 'eroare' && <span className="text-[#FB7185]">Nu s-a salvat: {eroare}</span>}
+        {stare === '' && text.trim() !== initial.trim() && <span className="text-[#FBBF24]">Nesalvat: se salvează când ieşi din câmp.</span>}
+      </p>
+    </div>
+  )
+}
+
+/** Tabla unui balon: poziţia, mutarea noastră (aurie) şi marcajele textului. */
+function TablaMica({ id, fen, orientare, marcaje, fenControl, culoare, mutare, sagetiFinal }: {
+  id: string
+  fen: string
+  orientare: 'white' | 'black'
+  marcaje?: MarcajeMutari[string]
+  fenControl?: string
+  culoare: 'white' | 'black'
+  mutare?: string
+  sagetiFinal?: { from: string; to: string; color?: 'green' | 'red' }[]
+}) {
+  const { lightSquareStyle, darkSquareStyle } = useBoardTheme()
+  const pagini = marcaje?.pagini?.length ?? 0
+  const [pagina, setPagina] = useState(0)
+  const m: MarcajTabla | undefined = marcaje?.pagini?.[pagina] ?? marcaje
+
+  const sageti: Arrow[] = []
+  for (const s of m?.arrows ?? []) sageti.push({ startSquare: s.from, endSquare: s.to, color: CULORI_SAGETI[s.color ?? 'green'] })
+  if (sagetiFinal && !marcaje?.pagini?.[pagina]) {
+    for (const s of sagetiFinal) sageti.push({ startSquare: s.from, endSquare: s.to, color: CULORI_SAGETI[s.color ?? 'green'] })
+  }
+  if (mutare) sageti.push({ startSquare: mutare.slice(0, 2), endSquare: mutare.slice(2, 4), color: SAGEATA_MUTARE })
+
+  const stiluri: Record<string, React.CSSProperties> = {}
+  for (const c of m?.squares ?? []) stiluri[c] = { backgroundColor: CAMP_CHEIE }
+  if (m?.control?.length && fenControl) {
+    const tabla = new Chess(fenControl)
+    const eu = culoare === 'white' ? 'w' : 'b'
+    for (const c of m.control) {
+      const piesa = tabla.get(c as Square)
+      stiluri[c] = { backgroundColor: CONTROL[!piesa ? 'gol' : piesa.color === eu ? 'alMeu' : 'alLui'] }
+    }
+  }
+
+  return (
+    <div className="w-full shrink-0 sm:w-[260px]">
+      <Chessboard
+        options={{
+          id: `editor-${id}`,
+          position: fen,
+          boardOrientation: orientare,
+          allowDragging: false,
+          arrows: sageti,
+          arrowOptions: OPTIUNI_SAGETI,
+          squareStyles: stiluri,
+          boardStyle: { borderRadius: 4 },
+          lightSquareStyle,
+          darkSquareStyle,
+          showNotation: false,
+        }}
+      />
+      {pagini > 1 && (
+        <div className="mt-1 flex items-center justify-center gap-1">
+          {Array.from({ length: pagini }, (_, i) => (
+            <button
+              key={i}
+              onClick={() => setPagina(i)}
+              className={`rounded px-2 py-0.5 text-xs ${i === pagina ? 'bg-[#2A2410] text-[#E2B340]' : 'text-[#A0A0A0] hover:bg-[#1C1C1C]'}`}
+            >
+              Pagina {i + 1}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Prelungirea (sau scurtarea) variantei: muţi piesele pe tablă, sau ceri
+ * mutarea motorului, iar la „Salvează” mutările noi intră în curs.
+ */
+function Prelungire({ mutari, orientare, despartire, textePeste, salveaza }: {
+  mutari: string[]
+  orientare: 'white' | 'black'
+  despartire: number
+  textePeste: (lungime: number) => number
+  salveaza: (mutari: string[]) => Promise<void>
+}) {
+  const { lightSquareStyle, darkSquareStyle } = useBoardTheme()
+  const { evalPosition } = useStockfish()
+  const [ciorna, setCiorna] = useState<string[]>(mutari)
+  const [lucreaza, setLucreaza] = useState(false)
+  const pozitii = useMemo(() => pozitiiVarianta(ciorna), [ciorna])
+  const fen = pozitii[pozitii.length - 1].fen
+  const schimbat = ciorna.join(' ') !== mutari.join(' ')
+
+  const muta = useCallback((de: string, la: string, promovare?: string): boolean => {
+    try {
+      const mv = new Chess(fen).move({ from: de, to: la, promotion: promovare ?? 'q' })
+      setCiorna(c => [...c, `${mv.from}${mv.to}${mv.promotion ?? ''}`])
+      return true
+    } catch {
+      return false
+    }
+  }, [fen])
+  const promovare = usePromovare(fen, muta)
+
+  const mutareaMotorului = async () => {
+    setLucreaza(true)
+    try {
+      const e = evaluareSalvata(fen) ?? await evalPosition(fen, ADANCIME_EDITOR)
+      salveazaEvaluarea(fen, e)
+      if (e.best) setCiorna(c => [...c, e.best])
+    } finally {
+      setLucreaza(false)
+    }
+  }
+
+  const salveazaCiorna = async () => {
+    const pierdute = textePeste(ciorna.length)
+    if (ciorna.length < despartire) {
+      toast.error('Varianta nu se poate scurta înainte de locul în care se desparte de linia principală.')
+      return
+    }
+    if (pierdute > 0 && !window.confirm(`Varianta se scurtează, iar ${pierdute} ${pierdute === 1 ? 'text de după capătul nou se şterge' : 'texte de după capătul nou se şterg'}. Continui?`)) return
+    setLucreaza(true)
+    try {
+      await salveaza(ciorna)
+      toast.success('Mutările s-au salvat.')
+    } catch (e) {
+      toast.error(`Nu s-au salvat: ${e instanceof Error ? e.message : String(e)}`)
+    } finally {
+      setLucreaza(false)
+    }
+  }
+
+  return (
+    <section className="mt-8 rounded-lg border border-[#2A2A2A] bg-[#141414] p-4">
+      <h2 className="text-lg font-semibold text-[#F0F0F0]">Prelungeşte sau scurtează varianta</h2>
+      <p className="mt-1 text-sm text-[#A0A0A0]">
+        Mută piesele pe tablă (pentru ambele culori) sau cere mutarea motorului. Nimic nu intră în curs până nu apeşi „Salvează mutările”.
+        Pentru mutările noi apar apoi baloane goale, în care scrii textul.
+      </p>
+      <div className="mt-4 flex flex-col gap-4 md:flex-row">
+        <div className="relative w-full shrink-0 md:w-[420px]">
+          <Chessboard
+            options={{
+              id: 'editor-prelungire',
+              position: fen,
+              boardOrientation: orientare,
+              onPieceDrop: promovare.laDrop,
+              allowDragging: !promovare.asteapta && !lucreaza,
+              boardStyle: { borderRadius: 4 },
+              lightSquareStyle,
+              darkSquareStyle,
+            }}
+          />
+          {promovare.alegere}
+        </div>
+        <div className="min-w-0 flex-1 space-y-3">
+          <p className="text-sm leading-relaxed text-[#C8C8C8]">
+            {pozitii.slice(0, -1).map((p, i) => (
+              <span key={i} className={i >= mutari.length || ciorna[i] !== mutari[i] ? 'font-semibold text-[#E2B340]' : ''}>
+                {i % 2 === 0 || i === 0 ? `${p.numerotat} ` : `${p.san} `}
+              </span>
+            ))}
+          </p>
+          {ciorna.length < mutari.length && (
+            <p className="text-sm text-[#FB7185]">Se scot {mutari.length - ciorna.length} {mutari.length - ciorna.length === 1 ? 'mutare' : 'mutări'} de la capăt.</p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => { void mutareaMotorului() }} disabled={lucreaza} className="rounded-md border border-[#2A2A2A] px-3 py-1.5 text-sm text-[#E8E8E8] hover:bg-[#1C1C1C] disabled:opacity-50">
+              Mutarea motorului
+            </button>
+            <button onClick={() => setCiorna(c => c.slice(0, -1))} disabled={lucreaza || ciorna.length === 0} className="rounded-md border border-[#2A2A2A] px-3 py-1.5 text-sm text-[#E8E8E8] hover:bg-[#1C1C1C] disabled:opacity-50">
+              Şterge ultima mutare
+            </button>
+            {schimbat && (
+              <>
+                <button onClick={() => { void salveazaCiorna() }} disabled={lucreaza} className="rounded-md bg-[#E2B340] px-3 py-1.5 text-sm font-semibold text-[#141414] hover:bg-[#EBC25A] disabled:opacity-50">
+                  Salvează mutările
+                </button>
+                <button onClick={() => setCiorna(mutari)} disabled={lucreaza} className="rounded-md px-3 py-1.5 text-sm text-[#A0A0A0] hover:text-[#E8E8E8]">
+                  Renunţă
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
