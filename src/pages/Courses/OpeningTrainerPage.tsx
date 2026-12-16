@@ -11,7 +11,7 @@ import {
 import toast from 'react-hot-toast'
 import { supabase } from '@/lib/supabase'
 import { CULORI_SAGETI, OPTIUNI_SAGETI, ULTIMA_MUTARE } from '@/lib/sageti'
-import { adresaEtapei, etapeCapitol, incadrareDin, nodVarianta, ordoneazaPeNivel, procentMasurat, studiiLinie, variantaleSetului } from '@/lib/capitole-curs'
+import { adresaEtapei, etapeCapitol, incadrareDin, nodVarianta, ordoneazaPeNivel, procentMasurat, studiiLinie, treaptaMasurata, variantaleSetului } from '@/lib/capitole-curs'
 import { introCapitol, mutareNumerotata, mutariMiniTabla } from '@/lib/intro-capitol'
 import { MiniTablaVarianta, type ZonaFereastra } from '@/components/chess/MiniTablaVarianta'
 import { useLocInDreapta } from '@/hooks/useLocInDreapta'
@@ -956,7 +956,9 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
   // varianta pornea cu panoul gol.
   const despartire = line.despartire
   const laInceputRamurii = !isTrap && isGuided && variantaAici > 0 && despartire != null && laPrimaMutare
-  const procentRamura = procentMasurat({ popularitate_niveluri: line.popularitateVarianta, popularitate_pe_rating: line.popularitatePeRatingVarianta }, incadrareDin(profile))
+  const popularitateRamura = { popularitate_niveluri: line.popularitateVarianta, popularitate_pe_rating: line.popularitatePeRatingVarianta }
+  const procentRamura = procentMasurat(popularitateRamura, incadrareDin(profile))
+  const treaptaRamura = treaptaMasurata(popularitateRamura, incadrareDin(profile))
   const inceput = liniaCurs
     ? {
         paragrafe: introCapitol({
@@ -976,7 +978,7 @@ export function OpeningTrainerPage({ mode, stage = 'opening' }: Props) {
             // mutarea de dinainte, numită: „poziţia aceea” nu se vedea nicăieri
             // (miniatura se mişcă şi se opreşte după mutare, nu înainte).
             + (procentRamura != null
-              ? ` La nivelul tău, ${despartire > 0 ? `după ${mutareNumerotata(moves, despartire - 1)}, ` : ''}adversarul alege ${mutareNumerotata(moves, despartire)} în aproximativ ${Math.max(1, Math.round(procentRamura))}% din partide.`
+              ? ` La nivelul tău${treaptaRamura ? ` (${treaptaRamura})` : ''}, ${despartire > 0 ? `după ${mutareNumerotata(moves, despartire - 1)}, ` : ''}adversarul alege ${mutareNumerotata(moves, despartire)} în aproximativ ${Math.max(1, Math.round(procentRamura))}% din partide.`
               : ''),
           // „Până acolo, mutările rămân neschimbate.” s-a tăiat pe 2026-12-14:
           // repetată la fiecare variantă, devenea enervantă.

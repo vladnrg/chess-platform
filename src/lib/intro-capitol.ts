@@ -8,7 +8,7 @@
  */
 import { Chess } from 'chess.js'
 import { translateNotation } from './chess-translations'
-import { procentPeNivel, type Incadrare } from './capitole-curs'
+import { procentPeNivel, treaptaMasurata, type Incadrare } from './capitole-curs'
 import type { OpeningLine } from '@/types'
 
 type LinieMinima = Pick<OpeningLine, 'id' | 'moves_uci'>
@@ -115,7 +115,10 @@ export function introCapitol({
   const p = procentPeNivel(linie, inc)
   const cat = p < 1 ? 'în mai puţin de 1%' : `în aproximativ ${Math.round(p)}%`
   const masurat = linie.popularitate_niveluri || linie.popularitate_pe_rating
-  const unde = masurat ? 'din partidele disputate la nivelul tău' : 'din partidele jucătorilor de 1000–2000'
+  const treapta = masurat ? treaptaMasurata(linie, inc) : undefined
+  const unde = treapta ? `din partidele jucătorilor de ${treapta}`
+    : masurat ? 'din partidele disputate la nivelul tău'
+    : 'din partidele jucătorilor de 1000–2000 ELO pe Chess.com'
   const ultimaEATa = (mutari.length - 1) % 2 === (linie.user_color === 'white' ? 0 : 1)
 
   const desprePopularitate = linie.grup && masurat && ultimaEATa

@@ -73,6 +73,28 @@ export function procentMasurat(linie: Partial<CuPopularitate>, inc: Incadrare): 
   return peNivel == null ? undefined : Number(peNivel)
 }
 
+const TREPTE_MARI: Record<Nivel, string> = { incepator: '400–1000', intermediar: '1000–1600', avansat: '1600–2300' }
+
+/**
+ * Treapta de rating din care vine procentul, în cuvinte: „1300–1600 ELO pe
+ * Chess.com”. Cerut pe 2026-12-16: „nivelul tău” / „nivel mediu” sunt prea
+ * abstracte, afirmaţiile despre cât de des se joacă ceva spun intervalul exact.
+ */
+export function treaptaMasurata(linie: Partial<CuPopularitate>, inc: Incadrare): string | undefined {
+  const trepte = linie.popularitate_pe_rating?.[inc.sursa]
+  if (trepte) {
+    const limite = Object.keys(trepte).map(Number).filter(n => !Number.isNaN(n)).sort((a, b) => a - b)
+    if (limite.length > 0) {
+      let i = 0
+      limite.forEach((l, j) => { if (inc.rating >= l) i = j })
+      const interval = i + 1 < limite.length ? `${limite[i]}–${limite[i + 1]}` : `peste ${limite[i]}`
+      return `${interval} ELO pe ${inc.sursa === 'lichess' ? 'Lichess' : 'Chess.com'}`
+    }
+  }
+  if (linie.popularitate_niveluri?.[inc.nivel] != null) return `${TREPTE_MARI[inc.nivel]} ELO pe Chess.com`
+  return undefined
+}
+
 /** Procentul afişat al unui capitol: al treptei tale, dacă există măsurat. */
 export function procentPeNivel(
   linie: Pick<OpeningLine, 'popularity_pct'> & Partial<CuPopularitate>,
@@ -153,13 +175,16 @@ export function subtitluCapitol(
   inc: Incadrare = incadrareDin(null),
 ): string {
   const p = procentPeNivel(linie, inc)
+  const treapta = treaptaMasurata(linie, inc)
+  const partide = treapta ? `din partidele de ${treapta}` : 'din partidele de la nivelul tău'
   if (linie.tip === 'practica') {
-    return p < 1 ? 'sub 1% din partidele de la nivelul tău' : `${Math.round(p)}% din partidele de la nivelul tău`
+    return p < 1 ? `sub 1% ${partide}` : `${Math.round(p)}% ${partide}`
   }
   const eticheta = linie.grup && areProcente(linie)
-    ? `${linie.grup} · ${p < 1 ? 'sub 1%' : `${Math.round(p)}%`} din partidele de la nivelul tău`
+    ? `${linie.grup} · ${p < 1 ? 'sub 1%' : `${Math.round(p)}%`} ${partide}`
     : popularitate(p)
-  return p < PRAG_RAR ? `${eticheta} · rar la nivelul tău` : eticheta
+  const rar = treapta ? (eticheta.includes(treapta) ? 'rar la acest nivel' : `rar la ${treapta}`) : 'rar la nivelul tău'
+  return p < PRAG_RAR ? `${eticheta} · ${rar}` : eticheta
 }
 
 export interface Capitol {
