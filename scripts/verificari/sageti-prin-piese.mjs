@@ -11,6 +11,10 @@
  * semnalează orice săgeată dreaptă sau pe diagonală care trece printr-o piesă
  * fără săgeată proprie. Săgeţile de cal nu trec prin nimic.
  *
+ * Şi nici nu se opresc pe o piesă de aceeaşi culoare (completat tot pe
+ * 2026-12-17: tura nu vine pe d1 cât stă dama acolo). Pe o piesă a celuilalt
+ * se pot opri: e o captură.
+ *
  *   node scripts/verificari/sageti-prin-piese.mjs [fisier.json]
  */
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -22,8 +26,10 @@ const env = Object.fromEntries(
 const get = async q => (await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/${q}`, { headers: { apikey: env.VITE_SUPABASE_ANON_KEY } })).json()
 
 const cursuri = await get('courses?select=id,slug')
-const linii = await get('opening_lines?select=id,course_id,variation_name,moves_uci,final_arrows,move_marks,variante&limit=5000')
+const linii = await get('opening_lines?select=id,course_id,variation_name,user_color,moves_uci,final_arrows,move_marks,variante&limit=5000')
 const planuri = await get('middlegame_plans?select=id,opening_line_id,moves_uci,final_text,final_arrows,move_marks&limit=5000')
+// În capcane culoarea săgeţii spune altceva (roşu: mutarea corectă pe care n-am jucat-o),
+// deci acolo cine mută spune piesa de pe câmpul de plecare.
 const capcane = await get('opening_traps?select=id,course_id,title,moves_uci,move_marks&limit=5000')
 const cursDe = Object.fromEntries(cursuri.map(c => [c.id, c.slug]))
 const planDe = Object.fromEntries(planuri.map(p => [p.opening_line_id, p]))
@@ -52,6 +58,18 @@ const probleme = []
 /** O tablă: piesele şi săgeţile de pe ea. */
 function verificaTabla(unde, g, sageti) {
   for (const a of sageti ?? []) {
+    // Cine mută spune culoarea săgeţii (verde/aurie: noi, roşie: adversarul), nu
+    // piesa de pe câmp: în „Dxc5, apoi Dxc3” pe c5 încă stă nebunul luat.
+    const eu = unde.culoare === 'black' ? 'b' : 'w'
+    // Capcanele fără linie n-au „noi”: acolo spune piesa de pe câmpul de plecare.
+    const cine = !unde.culoare ? g.get(a.from)?.color : a.color === 'red' ? (eu === 'w' ? 'b' : 'w') : eu
+    const tinta = g.get(a.to)
+    // Piesa de pe câmp pleacă (săgeata ei) sau e luată de celălalt (Nxf3, apoi gxf3): câmpul se eliberează.
+    const culoareSageata = b => !unde.culoare ? g.get(b.from)?.color : b.color === 'red' ? (eu === 'w' ? 'b' : 'w') : eu
+    const luata = sageti.some(b => b !== a && b.to === a.to && culoareSageata(b) !== cine)
+    if (tinta && tinta.color === cine && !luata && !sageti.some(b => b.from === a.to)) {
+      probleme.push({ ...unde, sageata: `${a.from}-${a.to}`, culoare: a.color ?? 'green', pe: a.to, piesa: tinta.color + tinta.type })
+    }
     for (const c of intre(a)) {
       const p = g.get(c)
       if (!p) continue
@@ -67,8 +85,10 @@ function verificaMarcaje(unde, mutari, marcaje, sagetiFinal, decalaj = 0) {
     if (cheie === 'final') continue
     const ply = +cheie + decalaj
     const g = tablaDupa(mutari.slice(0, ply))
-    verificaTabla({ ...unde, cheie }, g, m.arrows)
-    for (const [i, pg] of (m.pagini ?? []).entries()) if (pg) verificaTabla({ ...unde, cheie: `${cheie} p${i + 1}` }, g, pg.arrows)
+    // Mutarea noastră de acum are săgeata ei aurie, pusă de curs: piesa ei pleacă.
+    const acum = mutari[ply] ? [{ from: mutari[ply].slice(0, 2), to: mutari[ply].slice(2, 4), color: 'gold' }] : []
+    if (m.arrows) verificaTabla({ ...unde, cheie }, g, [...m.arrows, ...acum])
+    for (const [i, pg] of (m.pagini ?? []).entries()) if (pg) verificaTabla({ ...unde, cheie: `${cheie} p${i + 1}` }, g, [...(pg.arrows ?? []), ...acum])
   }
   const f = marcaje?.final
   if (!f && !sagetiFinal?.length) return
@@ -83,7 +103,7 @@ for (const l of linii) {
   const curs = cursDe[l.course_id]
   const baza = mutariDin(l.moves_uci)
   const plan = planDe[l.id]
-  const unde = { curs, capitol: l.variation_name, varianta: 'principală' }
+  const unde = { curs, capitol: l.variation_name, varianta: 'principală', culoare: l.user_color }
   if (plan) {
     const tot = [...baza, ...mutariDin(plan.moves_uci)]
     // Marcajele deschiderii au cheile ei; finalul e al planului, dacă planul are text de final.
@@ -98,7 +118,7 @@ for (const l of linii) {
   }
   for (const [i, v] of (l.variante ?? []).entries()) {
     try {
-      verificaMarcaje({ curs, capitol: l.variation_name, varianta: v.nume, tabel: 'opening_lines.variante', id: l.id, index: i }, mutariDin(v.moves_uci), v.move_marks, v.final_arrows)
+      verificaMarcaje({ curs, capitol: l.variation_name, varianta: v.nume, culoare: l.user_color, tabel: 'opening_lines.variante', id: l.id, index: i }, mutariDin(v.moves_uci), v.move_marks, v.final_arrows)
     } catch { probleme.push({ curs, capitol: l.variation_name, varianta: v.nume, eroare: 'mutări nelegale' }) }
   }
 }
@@ -111,9 +131,9 @@ for (const c of capcane) {
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(probleme, null, 1))
 const reale = probleme.filter(p => !p.eroare)
 if (reale.length === 0) {
-  console.log('Nicio săgeată nu trece printr-o piesă. ✓')
+  console.log('Nicio săgeată nu trece printr-o piesă şi nu se opreşte pe una de-a ei. ✓')
 } else {
-  console.log(`${reale.length} săgeţi trec printr-o piesă care nu se mută:`)
-  for (const p of reale) console.log(`  ${p.curs} · ${p.capitol}${p.varianta && p.varianta !== 'principală' ? ` / ${p.varianta}` : ''} [${p.cheie}]: ${p.sageata} prin ${p.prin} (${p.piesa})`)
+  console.log(`${reale.length} săgeţi trec printr-o piesă sau se opresc pe una de-a lor care nu se mută:`)
+  for (const p of reale) console.log(`  ${p.curs} · ${p.capitol}${p.varianta && p.varianta !== 'principală' ? ` / ${p.varianta}` : ''} [${p.cheie}]: ${p.sageata} ${p.prin ? `prin ${p.prin}` : `se opreşte pe ${p.pe}`} (${p.piesa})`)
   process.exitCode = 1
 }
