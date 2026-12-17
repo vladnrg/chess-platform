@@ -151,8 +151,31 @@ export interface Match {
   result_reason: MatchReason | null
   winner_id: string | null
   xp_awarded: number
+  /** XP-ul primit de fiecare jucător (migrarea 219): învinsul poate primi şi el, pentru deschidere. */
+  white_xp: number
+  black_xp: number
   started_at: string
   finished_at: string | null
+}
+
+/** Deschiderea dintr-un curs aplicată într-o partidă: cel puţin 10 mutări ale jucătorului, ca în curs. */
+export interface MatchOpening {
+  match_id: string
+  user_id: string
+  course_id: string
+  opening_line_id: string
+  varianta: string
+  mutari: number
+  xp_acordat: boolean
+  creat_la: string
+}
+
+/** O insignă câştigată; cheile şi numele lor sunt în lib/insigne.ts. */
+export interface UserBadge {
+  user_id: string
+  badge: string
+  course_id: string | null
+  awarded_at: string
 }
 
 // ============================================================
@@ -371,7 +394,7 @@ export type Database = {
       match_challenges: TableDef<MatchChallenge, 'id' | 'created_at' | 'expires_at' | 'status' | 'match_id'>
       matches: TableDef<
         Match,
-        'id' | 'started_at' | 'last_move_at' | 'fen' | 'moves' | 'turn' | 'status' | 'xp_awarded',
+        'id' | 'started_at' | 'last_move_at' | 'fen' | 'moves' | 'turn' | 'status' | 'xp_awarded' | 'white_xp' | 'black_xp',
         [{
           foreignKeyName: 'matches_white_id_fkey'
           columns: ['white_id']
@@ -386,6 +409,8 @@ export type Database = {
           referencedColumns: ['id']
         }]
       >
+      match_openings: TableDef<MatchOpening, 'xp_acordat' | 'creat_la'>
+      user_badges: TableDef<UserBadge, 'awarded_at'>
       cosmetics: TableDef<CosmeticRow, 'created_at'>
       user_cosmetics: TableDef<
         UserCosmeticRow,

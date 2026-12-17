@@ -23,6 +23,10 @@ const SURSE_XP = [
   { label: 'Curs complet finalizat', xp: '+200 XP' },
   { label: 'Streak zilnic activ', xp: '+25 XP/zi' },
   { label: 'Evaluare completată', xp: '+100 XP' },
+  { label: 'Partidă clasată câștigată', xp: '+15–40 XP' },
+  { label: 'Remiză în partidă clasată', xp: '+5–20 XP' },
+  { label: 'Partidă cu deschiderea din curs (min. 10 mutări)', xp: 'XP dublu' },
+  { label: 'Înfrângere cu deschiderea din curs', xp: '+10 XP' },
 ]
 
 /**

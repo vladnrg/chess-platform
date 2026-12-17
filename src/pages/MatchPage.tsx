@@ -15,6 +15,8 @@ import { Spinner } from '@/components/ui/Spinner'
 import { cn } from '@/lib/utils'
 import { MatchAnalysis } from '@/components/chess/MatchAnalysis'
 import { qualityOf, QUALITY_COLOR } from '@/lib/move-quality'
+import { MesajDeschidere } from '@/components/community/DeschidereaDinCurs'
+import { xpulMeu } from '@/hooks/useDeschidereaDinCurs'
 import type { PositionEval } from '@/hooks/useStockfish'
 
 const REASONS: Record<string, string> = {
@@ -253,6 +255,7 @@ function ResultOverlay({ match, meId, onClose }: {
   const isDraw = match.result === 'draw'
   const iWon = match.winner_id === meId
   const color = isDraw ? '#A0A0A0' : iWon ? '#4ade80' : '#FB7185'
+  const xp = xpulMeu(match, meId)
 
   // Mesajul depinde de cum s-a încheiat partida şi din perspectiva cui. Textele
   // stau în lib/match-messages.ts; aici doar le afişăm.
@@ -272,14 +275,15 @@ function ResultOverlay({ match, meId, onClose }: {
           <p className="mt-1 text-sm text-[#A0A0A0]">prin {REASONS[match.result_reason] ?? match.result_reason}</p>
         )}
 
-        {match.xp_awarded > 0 && (iWon || isDraw) && (
-          <p className="mt-4 text-xl font-bold text-[#E2B340]">+{match.xp_awarded} XP</p>
+        {xp > 0 && (
+          <p className="mt-4 text-xl font-bold text-[#E2B340]">+{xp} XP</p>
         )}
-        {match.rated && match.xp_awarded === 0 && iWon && (
+        {match.rated && xp === 0 && iWon && (
           <p className="mt-4 text-xs text-[#6B6B6B]">
             Fără XP — ai jucat deja 3 partide clasate cu acest adversar azi.
           </p>
         )}
+        <MesajDeschidere match={match} meId={meId} />
 
         <div className="mt-6 flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={onClose}>
@@ -332,6 +336,7 @@ function MatchOutcome({ match, meId }: { match: Match; meId: string | undefined 
   const isDraw = match.result === 'draw'
   const iWon = match.winner_id === meId
   const color = isDraw ? '#A0A0A0' : iWon ? '#4ade80' : '#FB7185'
+  const xp = xpulMeu(match, meId)
 
   // Acelaşi mesaj ca în fereastră — altfel cele două ar spune lucruri diferite
   // despre aceeaşi partidă.
@@ -344,14 +349,15 @@ function MatchOutcome({ match, meId }: { match: Match; meId: string | undefined 
       {match.result_reason && (
         <p className="mt-0.5 text-xs text-[#6B6B6B]">prin {REASONS[match.result_reason] ?? match.result_reason}</p>
       )}
-      {match.xp_awarded > 0 && (iWon || isDraw) && (
-        <p className="mt-2 text-sm font-semibold text-[#E2B340]">+{match.xp_awarded} XP</p>
+      {xp > 0 && (
+        <p className="mt-2 text-sm font-semibold text-[#E2B340]">+{xp} XP</p>
       )}
-      {match.rated && match.xp_awarded === 0 && iWon && (
+      {match.rated && xp === 0 && iWon && (
         <p className="mt-2 text-xs text-[#6B6B6B]">
           Fără XP — ai jucat deja 3 partide clasate cu acest adversar azi.
         </p>
       )}
+      <MesajDeschidere match={match} meId={meId} mic />
     </Card>
   )
 }

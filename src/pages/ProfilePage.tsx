@@ -8,6 +8,7 @@ import { CosmeticPicker } from '@/components/profile/CosmeticPicker'
 import { SchimbaPoza } from '@/components/profile/SchimbaPoza'
 import { Abonament } from '@/components/profile/Abonament'
 import { ConturiDeSah } from '@/components/profile/ConturiDeSah'
+import { Insigne } from '@/components/profile/Insigne'
 import { AvatarJucator } from '@/components/ui/AvatarJucator'
 import { getLeagueConfig } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
@@ -63,6 +64,8 @@ export function ProfilePage() {
           <SchimbaPoza />
         </CardContent>
       </Card>
+
+      <Insigne />
 
       <TitlePicker />
 
