@@ -15,7 +15,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { cn } from '@/lib/utils'
 import { MatchAnalysis } from '@/components/chess/MatchAnalysis'
 import { qualityOf, QUALITY_COLOR } from '@/lib/move-quality'
-import { MesajDeschidere } from '@/components/community/DeschidereaDinCurs'
+import { MesajDeschidere, XpCastigat } from '@/components/community/DeschidereaDinCurs'
 import { xpulMeu } from '@/hooks/useDeschidereaDinCurs'
 import type { PositionEval } from '@/hooks/useStockfish'
 
@@ -275,9 +275,7 @@ function ResultOverlay({ match, meId, onClose }: {
           <p className="mt-1 text-sm text-[#A0A0A0]">prin {REASONS[match.result_reason] ?? match.result_reason}</p>
         )}
 
-        {xp > 0 && (
-          <p className="mt-4 text-xl font-bold text-[#E2B340]">+{xp} XP</p>
-        )}
+        <XpCastigat xp={xp} />
         {match.rated && xp === 0 && iWon && (
           <p className="mt-4 text-xs text-[#6B6B6B]">
             Fără XP — ai jucat deja 3 partide clasate cu acest adversar azi.
@@ -349,9 +347,7 @@ function MatchOutcome({ match, meId }: { match: Match; meId: string | undefined 
       {match.result_reason && (
         <p className="mt-0.5 text-xs text-[#6B6B6B]">prin {REASONS[match.result_reason] ?? match.result_reason}</p>
       )}
-      {xp > 0 && (
-        <p className="mt-2 text-sm font-semibold text-[#E2B340]">+{xp} XP</p>
-      )}
+      <XpCastigat xp={xp} mic />
       {match.rated && xp === 0 && iWon && (
         <p className="mt-2 text-xs text-[#6B6B6B]">
           Fără XP — ai jucat deja 3 partide clasate cu acest adversar azi.

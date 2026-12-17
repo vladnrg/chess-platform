@@ -27,6 +27,7 @@ const SURSE_XP = [
   { label: 'Remiză în partidă clasată', xp: '+5–20 XP' },
   { label: 'Partidă cu deschiderea din curs (min. 10 mutări)', xp: 'XP dublu' },
   { label: 'Înfrângere cu deschiderea din curs', xp: '+10 XP' },
+  { label: 'Prima victorie clasată a zilei', xp: 'XP dublu' },
 ]
 
 /**
