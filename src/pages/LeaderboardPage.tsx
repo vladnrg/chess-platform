@@ -369,7 +369,7 @@ function PlayerRow({ player, isMe, isLast }: { player: RankedPlayer; isMe: boole
 }
 
 /** Provocările primite, în capul paginii — sunt valabile doar 10 minute. */
-function IncomingChallenges() {
+export function IncomingChallenges() {
   const { data: challenges } = useIncomingChallenges()
   const respond = useRespondChallenge()
 
@@ -411,7 +411,7 @@ function IncomingChallenges() {
 }
 
 /** Partidele lăsate în urmă — ca să te poţi întoarce la ele. */
-function ActiveMatches() {
+export function ActiveMatches() {
   const { data: matches } = useActiveMatches()
   if (!matches?.length) return null
 
@@ -435,7 +435,7 @@ function ActiveMatches() {
 }
 
 /** Răsfoirea tuturor jucătorilor — ce era înainte pagina „Comunitate". */
-function PlayerBrowser() {
+export function PlayerBrowser() {
   const { profile } = useAuth()
   const [filter, setFilter] = useState<'region' | 'all'>(profile?.city ? 'region' : 'all')
   const [sort, setSort] = useState<CommunitySortKey>('xp')

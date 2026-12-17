@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, BookOpen, Puzzle, BarChart2,
-  User, Sword, Calendar, Users, Library, Trophy, GraduationCap, Sparkles, Cpu, Flame,
+  User, Sword, Swords, Calendar, Users, Library, Trophy, GraduationCap, Sparkles, Cpu, Flame,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -16,6 +16,8 @@ export interface NavLeaf {
   label: string
   description?: string
   icon: LucideIcon
+  /** Buton separat, auriu, în bara de sus: o acţiune, nu o pagină de răsfoit. */
+  evidentiat?: boolean
 }
 
 /** Un grup din bara de sus, care se deschide într-un meniu. */
@@ -110,6 +112,15 @@ export const NAV: NavEntry[] = [
         icon: Calendar,
       },
     ],
+  },
+  {
+    // Cerut pe 2026-12-17: provocarea unui jucător stătea ascunsă în Clasament,
+    // la fila „Caută jucători”; acum are butonul ei în bară.
+    to: '/joaca',
+    label: 'Începe o partidă',
+    description: 'Provoacă un jucător din comunitate la o partidă de 5 minute.',
+    icon: Swords,
+    evidentiat: true,
   },
 ]
 

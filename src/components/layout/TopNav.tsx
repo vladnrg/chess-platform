@@ -171,6 +171,23 @@ export function TopNav() {
         {NAV.map(entry => {
           const active = isEntryActive(entry, pathname)
 
+          if (!isGroup(entry) && entry.evidentiat) {
+            const Icon = entry.icon
+            return (
+              <NavLink
+                key={entry.to}
+                to={entry.to}
+                className={cn(
+                  'ml-2 flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors',
+                  active ? 'bg-[#F0C85A] text-black' : 'bg-[#E2B340] text-black hover:bg-[#F0C85A]'
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                {entry.label}
+              </NavLink>
+            )
+          }
+
           if (!isGroup(entry)) {
             return (
               <NavLink

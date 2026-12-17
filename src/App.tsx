@@ -36,6 +36,7 @@ const LegareLichess = lazyPagina(() => import('@/pages/LegareLichess').then(m =>
 const PricingPage = lazyPagina(() => import('@/pages/PricingPage').then(m => ({ default: m.PricingPage })))
 const MatchPage = lazyPagina(() => import('@/pages/MatchPage').then(m => ({ default: m.MatchPage })))
 const LeaderboardPage = lazyPagina(() => import('@/pages/LeaderboardPage').then(m => ({ default: m.LeaderboardPage })))
+const JoacaPage = lazyPagina(() => import('@/pages/JoacaPage').then(m => ({ default: m.JoacaPage })))
 const CalendarPage = lazyPagina(() => import('@/pages/CalendarPage').then(m => ({ default: m.CalendarPage })))
 const TacticsChestPage = lazyPagina(() => import('@/pages/TacticsChestPage').then(m => ({ default: m.TacticsChestPage })))
 const TacticsCategoryPage = lazyPagina(() => import('@/pages/TacticsCategoryPage').then(m => ({ default: m.TacticsCategoryPage })))
@@ -117,6 +118,7 @@ function AppRoutes() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/conturi/lichess" element={<LegareLichess />} />
         <Route path="/clasament" element={<LeaderboardPage />} />
+        <Route path="/joaca" element={<JoacaPage />} />
         <Route path="/partida/:matchId" element={<MatchPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/tactics" element={<TacticsChestPage />} />
