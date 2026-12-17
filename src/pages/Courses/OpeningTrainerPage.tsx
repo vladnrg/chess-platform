@@ -186,9 +186,19 @@ const resumeKey = (lineId: string, stage: string, varianta: number) => `op-resum
  * Notele pentru Claude din editor (cerut pe 2026-12-16): ce stă între [ şi ]
  * spune ce se desenează pe tablă şi nu e pentru cursant. Nu se arată niciodată,
  * nici înainte ca nota să fie preluată şi ştearsă.
+ *
+ * Utilizatorul scrie notele şi fără paranteze drepte („(Ilustreaza Txb7 …)”,
+ * „Te rog sa ilustrezi …”): şi propoziţia cu un astfel de cuvânt rămâne
+ * ascunsă (2026-12-17). Cuvintele nu apar în textele cursurilor.
  */
+const NOTA_LIBERA = /ilustreaz|highlight|s[aă]ge[tţ]i|s[aă]geat[aă]|te rog/i
 function faraNote(text: string | null | undefined): string {
-  return (text ?? '').replace(/\[[^\]]*\]/g, '').replace(/[ \t]{2,}/g, ' ')
+  return (text ?? '')
+    .replace(/\[[^\]]*\]/g, '')
+    .split(/(\n\s*\n)/)
+    .map(p => NOTA_LIBERA.test(p) ? p.split(TAIETURA).filter(s => !NOTA_LIBERA.test(s)).join(' ') : p)
+    .join('')
+    .replace(/[ \t]{2,}/g, ' ')
 }
 
 /** Textul împărţit în paragrafe, la rândurile goale. */

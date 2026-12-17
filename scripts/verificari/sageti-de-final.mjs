@@ -8,6 +8,12 @@
  *
  *   node scripts/verificari/sageti-de-final.mjs [fisier.json]
  *
+ * Din 2026-12-17 nu ajunge o săgeată oarecare: fiecare mutare numită trebuie să
+ * aibă săgeata ei pe pagina finalului pe care apare (o piesă poate avea mai
+ * multe săgeţi, câte idei are textul pentru ea). Paginile se împart ca în
+ * curs: „---” începe o pagină, altfel cel mult trei propoziţii pe pagină; o
+ * pagină cu `move_marks.final.pagini[i]` are doar săgeţile ei.
+ *
  * Cu un fişier, scrie acolo tot ce a găsit (inclusiv săgeţile propuse), ca să
  * poată fi transformat într-o migrare. Citirea e automată şi poate greşi
  * (în migrarea 162, două mutări ale adversarului au fost luate drept ale
@@ -23,8 +29,8 @@ const h = { apikey: env.VITE_SUPABASE_ANON_KEY }
 const get = async q => (await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/${q}`, { headers: h })).json()
 
 const cursuri = await get('courses?select=id,slug,title')
-const linii = await get('opening_lines?select=id,course_id,variation_name,user_color,moves_uci,final_text,final_arrows,variante&limit=5000')
-const planuri = await get('middlegame_plans?select=id,opening_line_id,moves_uci,final_text,final_arrows&limit=5000')
+const linii = await get('opening_lines?select=id,course_id,variation_name,user_color,moves_uci,final_text,final_arrows,move_marks,variante&limit=5000')
+const planuri = await get('middlegame_plans?select=id,opening_line_id,moves_uci,final_text,final_arrows,move_marks&limit=5000')
 const cursDe = Object.fromEntries(cursuri.map(c => [c.id, c]))
 const planDe = Object.fromEntries(planuri.map(p => [p.opening_line_id, p]))
 
@@ -106,11 +112,11 @@ function analizeaza(text, fen, userColor) {
       }
     }
     if (mine) {
-      sageti.push({ ...mine, tok: x.tok })
+      sageti.push({ ...mine, tok: x.tok, index: x.index })
       try { planulDinainte = baza; planul = aplica(baza, eu, mine) } catch { /* rămâne */ }
       precedentaMutare = true
     } else if (lui) {
-      sageti.push({ ...lui, color: 'red', tok: x.tok })
+      sageti.push({ ...lui, color: 'red', tok: x.tok, index: x.index })
       precedentaMutare = true
     } else {
       note.push(`${x.tok}: nelegal`)
@@ -119,8 +125,82 @@ function analizeaza(text, fen, userColor) {
   }
   const unice = []
   for (const s of sageti) if (!unice.some(u => u.from === s.from && u.to === s.to)) unice.push(s)
-  return { sageti: unice, note }
+  return { sageti: unice, toate: sageti, note }
 }
+
+// Paginile finalului, ca în OpeningTrainerPage (imparteInPagini): fiecare
+// pagină e o listă de bucăţi [început, sfârşit) din text.
+const TAIETURA = /(?<=[.!?…])\s+(?=[„"(]?[A-ZĂÂÎŞŢȘȚ0-9])/u
+function propozitiiPoz(par, start) {
+  const rez = []
+  let t = null, q = 0
+  for (const b of par.split(TAIETURA)) {
+    const i = par.indexOf(b, q); q = i + b.length
+    if (t === null) t = { a: i, b: q, text: b }
+    else { t.b = q; t.text += ` ${b}` }
+    const cuvinte = t.text.trim().split(/\s+/).length
+    if (cuvinte === 1 || (cuvinte <= 2 && /[!?]$/.test(t.text.trim()))) continue
+    rez.push([start + t.a, start + t.b]); t = null
+  }
+  if (t) rez.push([start + t.a, start + t.b])
+  return rez
+}
+function paginiText(text) {
+  const grupuri = [[]]
+  let poz = 0
+  for (const par of text.split(/\n\s*\n/)) {
+    const start = text.indexOf(par, poz); poz = start + par.length
+    const p = par.trim()
+    if (!p) continue
+    if (p === '---') { if (grupuri.at(-1).length) grupuri.push([]); continue }
+    if (par.split('\n').some(r => /^-\s+/.test(r.trim()))) grupuri.at(-1).push([start, start + par.length])
+    else grupuri.at(-1).push(...propozitiiPoz(par, start))
+  }
+  const pagini = []
+  for (const g of grupuri) for (let i = 0; i < g.length; i += 3) pagini.push(g.slice(i, i + 3))
+  return pagini
+}
+// Ce săgeţi se văd pe pagina i a finalului (aceeaşi regulă ca în curs).
+function sagetiPagina(marcaje, sagetiFinal, i) {
+  const f = marcaje?.final
+  if (f?.pagini?.[i]) return f.pagini[i].arrows ?? []
+  return [...(f?.arrows ?? []), ...(sagetiFinal ?? [])]
+}
+// Mutările numite care n-au săgeata lor pe pagina lor. Ultimele două mutări
+// jucate se văd deja pe tablă (ultima e colorată), deci nu cer săgeată.
+// Programul poate lua o mutare a adversarului drept a noastră (Nd7 după Nb5+):
+// atunci săgeata desenată pleacă de pe altă piesă, dar de acelaşi fel, spre
+// acelaşi câmp, şi mutarea e acoperită.
+const FEL = { R: 'k', D: 'q', T: 'r', N: 'b', C: 'n' }
+function lipsaPePagini(text, analiza, marcaje, sagetiFinal, mutari) {
+  const pagini = paginiText(text)
+  const g = new Chess(fenLa(mutari))
+  const acoperita = (s, a) => {
+    if (a.to !== s.to) return false
+    if (a.from === s.from) return true
+    if (!/^([RDTNC]|[a-h]x|[a-h][1-8])/.test(s.tok)) return false
+    const p = g.get(a.from)
+    return !p || p.type === (FEL[s.tok[0]] ?? 'p')
+  }
+  const jucate = mutari.slice(-2).map(u => u.slice(0, 4))
+  const lipsa = []
+  for (const s of analiza.toate) {
+    if (jucate.includes(s.from + s.to)) continue
+    let pg = pagini.findIndex(p => p.some(([a, b]) => s.index >= a && s.index < b))
+    if (pg < 0) pg = 0
+    const vazute = sagetiPagina(marcaje, sagetiFinal, pg)
+    // O săgeată care continuă alta (d8-c8, apoi c8-f8) pleacă de pe un câmp unde piesa încă nu e.
+    const continua = a => a.to === s.to && vazute.some(b => b.to === a.from)
+    if (!vazute.some(a => acoperita(s, a) || continua(a))) lipsa.push({ tok: s.tok, from: s.from, to: s.to, color: s.color ?? 'green', pagina: pg })
+  }
+  return lipsa
+}
+
+// Ce nu vede cursantul nu se verifică: notele pentru Claude, în [ ] sau ca
+// propoziţie cu „ilustrează”, „săgeţi”… (ca faraNote din OpeningTrainerPage).
+const NOTA_LIBERA = /ilustreaz|highlight|s[aă]ge[tţ]i|s[aă]geat[aă]|te rog/i
+const faraNote = t => (t ?? '').replace(/\[[^\]]*\]/g, '').split(/(\n\s*\n)/)
+  .map(p => NOTA_LIBERA.test(p) ? p.split(TAIETURA).filter(x => !NOTA_LIBERA.test(x)).join(' ') : p).join('')
 
 const rez = []
 for (const l of linii) {
@@ -129,18 +209,22 @@ for (const l of linii) {
   const baza = l.moves_uci.split(' ').filter(Boolean)
   // Varianta principală: deschiderea + fostul joc de mijloc lipit la capăt.
   const tot = plan?.moves_uci ? [...baza, ...plan.moves_uci.split(' ').filter(Boolean)] : baza
-  const text = plan?.final_text ?? l.final_text
+  const text = plan?.final_text ? faraNote(plan.final_text) : l.final_text ? faraNote(l.final_text) : null
   const arrows = plan?.final_text ? plan.final_arrows : l.final_arrows
+  const marcaje = plan?.final_text ? plan.move_marks : l.move_marks
   if (text) {
     const unde = plan?.final_text ? { tabel: 'middlegame_plans', id: plan.id } : { tabel: 'opening_lines', id: l.id }
-    rez.push({ curs: curs?.slug, capitol: l.variation_name, varianta: 'principală', ...unde, culoare: l.user_color, text, are: arrows ?? null, ...analizeaza(text, fenLa(tot), l.user_color) })
+    const a = analizeaza(text, fenLa(tot), l.user_color)
+    rez.push({ curs: curs?.slug, capitol: l.variation_name, varianta: 'principală', ...unde, culoare: l.user_color, text, are: arrows ?? null, ...a, lipsa: lipsaPePagini(text, a, marcaje, arrows, tot) })
   }
   for (const [i, v] of (l.variante ?? []).entries()) {
     if (!v.final_text) continue
+    const textV = faraNote(v.final_text)
     const mv = (Array.isArray(v.moves_uci) ? v.moves_uci : String(v.moves_uci ?? '').split(' ')).filter(Boolean)
     let fen
     try { fen = fenLa(mv) } catch { rez.push({ curs: curs?.slug, capitol: l.variation_name, varianta: v.nume, eroare: 'mutări nelegale' }); continue }
-    rez.push({ curs: curs?.slug, capitol: l.variation_name, varianta: v.nume, tabel: 'opening_lines.variante', id: l.id, index: i, culoare: l.user_color, text: v.final_text, are: v.final_arrows ?? null, ...analizeaza(v.final_text, fen, l.user_color) })
+    const a = analizeaza(textV, fen, l.user_color)
+    rez.push({ curs: curs?.slug, capitol: l.variation_name, varianta: v.nume, tabel: 'opening_lines.variante', id: l.id, index: i, culoare: l.user_color, text: v.final_text, are: v.final_arrows ?? null, ...a, lipsa: lipsaPePagini(textV, a, v.move_marks, v.final_arrows, mv) })
   }
 }
 
@@ -154,6 +238,18 @@ if (lipsa.length === 0) {
   console.log(`${lipsa.length} finaluri numesc mutări, dar n-au săgeţi:`)
   for (const r of lipsa) {
     console.log(`  ${r.curs} · ${r.varianta === 'principală' ? r.capitol : r.varianta}: ${r.sageti.map(s => s.tok).join(', ')}`)
+  }
+  process.exitCode = 1
+}
+// Cursul se poate da ca al doilea argument: node … rez.json italian-game
+const filtru = process.argv[3]
+const fara = rez.filter(r => r.lipsa?.length && (!filtru || r.curs === filtru))
+if (fara.length === 0) {
+  console.log('Fiecare mutare numită are săgeata ei, pe pagina ei. ✓')
+} else {
+  console.log(`${fara.length} finaluri numesc mutări care nu se văd pe tablă (${fara.reduce((n, r) => n + r.lipsa.length, 0)} săgeţi lipsă):`)
+  for (const r of fara) {
+    console.log(`  ${r.curs} · ${r.capitol}${r.varianta === 'principală' ? '' : ` / ${r.varianta}`}: ${r.lipsa.map(s => `${s.tok} (${s.from}-${s.to}${s.color === 'red' ? ', roşu' : ''}, p${s.pagina + 1})`).join(', ')}`)
   }
   process.exitCode = 1
 }
