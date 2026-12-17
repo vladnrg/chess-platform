@@ -166,11 +166,27 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
   // mutărilor rămânea cu textul vechi. Se preiau ambele câmpuri ale balonului,
   // ca să nu rămână lângă textul nou o a doua parte veche. Datele se citesc din
   // nou din bază după salvare, nu din pagina încărcată (care poate fi veche).
+  /**
+   * Variantele se scriu după numărul lor de ordine. Dacă între timp s-a scos sau
+   * s-a mutat o variantă (2026-12-17: scoaterea dublurilor), o pagină deschisă de
+   * dinainte ar scrie în altă variantă, iar preluarea ar duce textul mai departe.
+   * Înainte de orice salvare, lista de variante din pagină trebuie să fie cea din bază.
+   */
+  const verificaCapitolul = useCallback(async () => {
+    const { data, error } = await supabase.from('opening_lines').select('variante').eq('id', linie.id).single()
+    if (error || !data) throw new Error(error?.message ?? 'capitolul nu s-a citit')
+    const amprenta = (vs: { nume: string; moves_uci: string }[] | null | undefined) => (vs ?? []).map(x => `${x.nume}|${x.moves_uci}`).join('\n')
+    if (amprenta((data as { variante: { nume: string; moves_uci: string }[] | null }).variante) !== amprenta(linie.variante)) {
+      throw new Error('Capitolul s-a schimbat de când ai deschis pagina (variante scoase, mutate sau prelungite). Nu s-a salvat nimic: copiază-ţi textul, reîncarcă pagina cu F5 şi pune-l din nou.')
+    }
+  }, [linie.id, linie.variante])
+
   const salveazaText = useCallback(async (varIdx: number, cheie: string, text: string) => {
     const scrie = async (idx: number, c: string, t: string) => {
       const { error } = await supabase.rpc('editor_text', { p_linie: linie.id, p_varianta: idx, p_cheie: c, p_text: t })
       if (error) throw new Error(error.message)
     }
+    await verificaCapitolul()
     await scrie(varIdx, cheie, text)
     if (/^\d+$/.test(cheie)) {
       try {
@@ -190,7 +206,7 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
       }
     }
     reincarca()
-  }, [linie.id, aNoastra, reincarca])
+  }, [linie.id, aNoastra, reincarca, verificaCapitolul])
 
   const textul = (cheie: string) => varianta.move_explanations?.[cheie] ?? ''
   // Unde stă textul unei chei: înainte de despărţire e al liniei principale.
@@ -334,7 +350,7 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
           {sugestii.length > 0 && (
             <div className="space-y-2 rounded-md border border-[#2A2A2A] bg-[#0E0E0E] p-2.5">
               <p className="text-xs text-[#A0A0A0]">
-                Ce ai scris în alte variante pentru o situaţie asemănătoare ({pereche}). Textul nu s-a preluat singur, fiindcă s-ar putea să nu mai fie adevărat aici; îl poţi folosi cu un clic şi apoi îl adaptezi.
+                Ce ai scris în alte variante pentru aceleaşi mutări ({pereche}) sau pentru una dintre ele. Textul nu s-a preluat singur, fiindcă s-ar putea să nu mai fie adevărat aici; îl poţi folosi cu un clic şi apoi îl adaptezi.
               </p>
               {sugestii.map(s => (
                 <div key={s.nume + s.text} className="border-t border-[#2A2A2A] pt-2">
@@ -342,7 +358,7 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
                     {s.nume} · {s.pereche} ·{' '}
                     {s.motiv === 'ordine' ? 'aceeaşi poziţie, adversarul a ajuns aici în altă ordine'
                       : s.motiv === 'pereche' ? 'aceleaşi mutări, poziţie puţin diferită'
-                      : `aceeaşi mutare a adversarului, poziţie ${s.procent}% la fel`}
+                      : `aceeaşi mutare ${s.motiv === 'adversar' ? 'a adversarului' : 'a noastră'}, poziţie ${s.procent}% la fel`}
                   </p>
                   <p className="mt-0.5 whitespace-pre-line text-sm text-[#C8C8C8]">{s.text}</p>
                   <button onClick={() => { void folosesteSugestia(s.text) }} className="mt-1.5 rounded-md border border-[#2A2A2A] px-2.5 py-1 text-xs text-[#E8E8E8] hover:bg-[#1C1C1C]">
@@ -362,6 +378,7 @@ function EditorVarianta({ date, v, reincarca, vecine }: {
         areFinal={!!(varianta.final_text?.trim() || varianta.final_arrows?.length || varianta.move_marks?.final)}
         textePeste={(lung: number) => Object.keys(varianta.move_explanations ?? {}).filter(k => /^\d+$/.test(k) && Number(k) >= lung && Number(k) >= despartire).length}
         salveaza={async (noi: string[]) => {
+          await verificaCapitolul()
           const { error } = await supabase.rpc('editor_mutari', { p_linie: linie.id, p_varianta: v, p_mutari: noi.join(' ') })
           if (error) throw new Error(error.message)
           reincarca()

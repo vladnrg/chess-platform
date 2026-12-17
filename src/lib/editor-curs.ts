@@ -144,10 +144,12 @@ export interface BalonVarianta {
   tabla: string
   /** Mutarea adversarului, fără şah: „c6”. */
   mutareAdv: string
+  /** Răspunsul nostru, fără şah: „Cc3”. */
+  mutareNoi: string
 }
 
-/** Cât de aproape sunt două poziţii în care adversarul a făcut aceeaşi mutare: de la 80% în sus se sugerează textul. */
-export const PRAG_ASEMANARE = 0.8
+/** Câte sugestii din variantele de mai sus (aceeaşi mutare, altă poziţie) se arată cel mult. */
+export const SUGESTII_MUTARE = 6
 
 /**
  * Cât seamănă două aşezări de piese, de la 0 la 1: câte piese stau pe acelaşi
@@ -193,6 +195,7 @@ export function baloaneVarianta(mutari: string[]): (BalonVarianta | null)[] {
       tablaSiRaspuns: `${fen}|${mutari[k + 1]}`,
       tabla: fen.split(' ')[0],
       mutareAdv: fara(mv.san),
+      mutareNoi: fara(sanBrut(joc.fen(), mutari[k + 1])),
       pereche: `${fara(mv.san)} / ${fara(sanBrut(joc.fen(), mutari[k + 1]))}`,
     })
   }
@@ -276,9 +279,12 @@ export interface SugestieBalon {
   text: string
   /** Mutările balonului de unde vine textul: „c6 / Tfe1”. */
   pereche: string
-  /** De ce se sugerează: aceleaşi mutări, aceeaşi poziţie în altă ordine sau o poziţie asemănătoare. */
-  motiv: 'pereche' | 'ordine' | 'asemanare'
-  /** Cât seamănă poziţia, în procente (pentru „asemanare”). */
+  /**
+   * De ce se sugerează: aceleaşi mutări, aceeaşi poziţie în altă ordine, sau
+   * aceeaşi mutare a adversarului / a noastră într-o variantă de mai sus.
+   */
+  motiv: 'pereche' | 'ordine' | 'adversar' | 'noi'
+  /** Cât seamănă poziţia: piese pe aceleaşi câmpuri, în procente. */
   procent: number
 }
 
@@ -287,8 +293,9 @@ export interface SugestieBalon {
  * - aceeaşi pereche de mutări în altă poziţie;
  * - aceeaşi poziţie, la care adversarul a ajuns cu altă ultimă mutare
  *   (12…Rg8 13.Cc3 c6 faţă de 12…c6 13.Cc3 Rg8);
- * - aceeaşi mutare a adversarului într-o poziţie cel puţin 80% la fel, dintr-o
- *   variantă de mai sus (cerut pe 2026-12-17: c6 jucat de multe ori în capitol).
+ * - aceeaşi mutare a adversarului sau a noastră, în orice poziţie, dintr-o
+ *   variantă de mai sus (cerut pe 2026-12-17: „cum am mai formulat când negrul
+ *   a jucat c6?”); întâi cele cu mutarea adversarului, apoi cele mai asemănătoare.
  * Nu se preiau singure, fiindcă un text poate deveni fals („acoperă şahul”
  * unde nu e şah); se aleg cu un clic.
  */
@@ -299,7 +306,7 @@ export function sugestiiPereche(membri: MembruCapitol[], sursa: number, k: numbe
   const alAcesta = textBalon(s, k)
   const vazute = new Set<string>([alAcesta])
   const rez: SugestieBalon[] = []
-  const asemanatoare: SugestieBalon[] = []
+  const dinUrma: SugestieBalon[] = []
   for (const m of membri) {
     if (m.idx === sursa) continue
     const baloane = baloaneVarianta(m.mutari)
@@ -312,19 +319,20 @@ export function sugestiiPereche(membri: MembruCapitol[], sursa: number, k: numbe
       let procent = 100
       if (alt.tablaSiRaspuns === b.tablaSiRaspuns) motiv = 'ordine'
       else if (alt.pereche === b.pereche) motiv = 'pereche'
-      else if (m.idx < sursa && alt.mutareAdv === b.mutareAdv) {
-        const a = asemanare(alt.tabla, b.tabla)
-        if (a >= PRAG_ASEMANARE) { motiv = 'asemanare'; procent = Math.round(a * 100) }
-      }
+      else if (m.idx < sursa && alt.mutareAdv === b.mutareAdv) motiv = 'adversar'
+      else if (m.idx < sursa && alt.mutareNoi === b.mutareNoi) motiv = 'noi'
+      if (motiv) procent = Math.round(asemanare(alt.tabla, b.tabla) * 100)
       if (!motiv) continue
       const text = textBalon(m, k2)
       if (!text || vazute.has(text)) continue
       vazute.add(text)
       const sug = { nume: m.idx === 0 ? 'Linia principală' : m.nume, text, pereche: alt.pereche, motiv, procent }
-      if (motiv === 'asemanare') asemanatoare.push(sug)
+      if (motiv === 'adversar' || motiv === 'noi') dinUrma.push(sug)
       else rez.push(sug)
     }
   }
-  // Cele mai asemănătoare întâi, şi doar câteva, ca lista să nu acopere pagina.
-  return [...rez, ...asemanatoare.sort((x, y) => y.procent - x.procent).slice(0, 3)]
+  // Întâi mutarea adversarului (despre ea e prima frază), apoi cele mai
+  // asemănătoare poziţii; doar câteva, ca lista să nu acopere pagina.
+  dinUrma.sort((x, y) => Number(y.motiv === 'adversar') - Number(x.motiv === 'adversar') || y.procent - x.procent)
+  return [...rez, ...dinUrma.slice(0, SUGESTII_MUTARE)]
 }
