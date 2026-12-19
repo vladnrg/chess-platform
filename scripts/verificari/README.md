@@ -166,3 +166,13 @@ el, albastru (control) dacă e gol. Verificarea citeşte toate textele din baza
 reală şi semnalează câmpurile nemarcate. „Ţintea” (la trecut) nu contează, iar la
 „ţinteşte calul de pe f3, cel care apără d4” se ia doar f3. Cu un fişier ca
 argument, scrie acolo propunerile, ca bază pentru o migrare (vezi migrarea 167).
+
+## Ce acoperă `mutarile-cursurilor.mjs`
+
+```
+node scripts/verificari/mutarile-cursurilor.mjs
+```
+
+Trece prin motor fiecare mutare a noastră din cursurile de deschideri şi le
+listează pe cele care pierd peste un pion. A apărut după ce linia principală de
+la Apărarea Ungară cerea 9.a4, care pierdea nebunul (2026-12-19).

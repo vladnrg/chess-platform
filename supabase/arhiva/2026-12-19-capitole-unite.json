@@ -1,0 +1,1365 @@
+{
+ "capitole": [
+  {
+   "capitol": {
+    "id": "ca609b84-f8db-43b8-91b5-6f843563c683",
+    "course_id": "f558e26d-c081-4a32-b6a7-4d42249634f4",
+    "variation_name": "Apărarea celor doi cai (varianta liniştită cu d3)",
+    "variation_code": "B",
+    "popularity_pct": 28.2,
+    "order_index": 5,
+    "user_color": "white",
+    "moves_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c2c3 d7d6 b1d2 a7a6 b2b4 c5a7 a2a4 e8g8 e1g1 h7h6 d1e2",
+    "created_at": "2026-05-01T18:50:27.346638+00:00",
+    "move_explanations": {
+     "1": "Adversarul răspunde simetric.\n\nAtacăm e5 şi ne dezvoltăm.",
+     "3": "Îşi apără pionul.\n\nNe aşezăm nebunul pe diagonala spre f7.",
+     "5": "Aceasta este Apărarea celor doi cai. Adversarul nu-şi scoate nebunul, ci al doilea cal, şi ne atacă imediat pionul de pe e4.\n\nAlegem varianta liniştită. În loc să intrăm în lupta deschisă, facem un singur pas şi ne apărăm pionul de e4. Nu se întâmplă nimic repede, dar nici nu riscăm nimic, iar poziţia rămâne bogată în idei.",
+     "7": "Adversarul îşi scoate şi nebunul, pe diagonala oglindă. După c3, poziţia e exact cea din Giuoco Pianissimo: aceeaşi aşezare, la care am ajuns pe alt drum. Aici învăţăm planul cu b4 şi a4; acolo, pe cel cu rocada, h3 şi manevra calului.\n\nPregătim d4 pentru mai târziu şi, mai important acum, îi facem loc nebunului de pe c4 să se retragă pe c2 dacă e alungat.",
+     "9": "Adversarul îşi întăreşte pionul de e5.\n\nCalul iese pe d2, nu pe c3, unde ar sta în calea pionului nostru de pe c3. De pe d2 are drum spre f1 şi apoi g3 sau e3, manevra tipică a acestei variante.",
+     "11": "Adversarul îşi ia câmpul b5 şi pregăteşte şi el ceva pe flancul damei.\n\nPornim pe flancul damei. Într-o poziţie închisă în centru, jocul se mută pe margini, iar noi începem primul.",
+     "13": "Nebunul lui se retrage din calea pionilor, dar ajunge într-un colţ din care are drum lung înapoi.\n\nAl doilea pion înaintează. Ne câştigăm spaţiu şi îl întrebăm cât mai poate ţine flancul.",
+     "15": "Adversarul îşi pune regele la adăpost prin rocadă. Îşi pune regele la adăpost înainte să se deschidă ceva.\n\nFacem rocada. Regele la adăpost, iar tura ajunge pe f1. Coloana pe care se va juca dacă vom împinge f4.",
+     "17": "Adversarul îşi face aer şi ne taie câmpul g5.\n\nDama se aşază în spatele pionului de e4 şi leagă turele. Deschiderea s-a încheiat: avem spaţiu pe flancul damei, un centru solid pe care nu-l poate sparge nimeni, şi manevra Cd2-f1-g3 pregătită. Aici nu se câştigă din lovituri, ci din răbdare."
+    },
+    "intro": null,
+    "move_comments": null,
+    "move_hints": null,
+    "final_text": null,
+    "final_arrows": null,
+    "move_marks": {
+     "8": {
+      "arrows": [
+       {
+        "to": "b4",
+        "from": "b2",
+        "color": "green"
+       }
+      ]
+     }
+    },
+    "tip": "teorie",
+    "grup": "3…Cf6",
+    "popularitate_niveluri": {
+     "avansat": 29.5,
+     "incepator": 35.4,
+     "intermediar": 28.2
+    },
+    "nume_in_fraza": "Apărării celor doi cai",
+    "intro_extra": "Vom explora ce se întâmplă după mutarea aparent precaută d2-d3. Începem cu e4, preluând controlul asupra centrului.",
+    "mutare_cheie": 6,
+    "variante": [
+     {
+      "nume": "Dacă adversarul joacă 4…h6",
+      "moves_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 h7h6 e1g1 f8c5 c2c3 d7d6 b2b4 c5b6 a2a4",
+      "final_text": "Avem spaţiu pe flancul damei, cu pionii pe a4 şi b4, iar pionul de pe a4 ameninţă să meargă pe a5 şi să alunge nebunul de pe b6.\n\nDe aceea adversarul joacă de obicei a5 sau a6. După a5, împingem b5 şi alungăm calul de pe c6. Apoi scoatem calul pe d2, tura vine pe e1 şi, la momentul potrivit, împingem d4.",
+      "move_marks": {
+       "8": {
+        "arrows": [
+         {
+          "to": "g5",
+          "from": "f3",
+          "color": "green"
+         },
+         {
+          "to": "g5",
+          "from": "c1",
+          "color": "green"
+         }
+        ]
+       },
+       "final": {
+        "pagini": [
+         {
+          "arrows": [
+           {
+            "to": "a5",
+            "from": "a4",
+            "color": "green"
+           },
+           {
+            "to": "a5",
+            "from": "a7",
+            "color": "red"
+           },
+           {
+            "to": "a6",
+            "from": "a7",
+            "color": "red"
+           },
+           {
+            "to": "b5",
+            "from": "b4",
+            "color": "green"
+           }
+          ]
+         },
+         {
+          "arrows": [
+           {
+            "to": "d2",
+            "from": "b1",
+            "color": "green"
+           },
+           {
+            "to": "e1",
+            "from": "f1",
+            "color": "green"
+           },
+           {
+            "to": "d4",
+            "from": "d3",
+            "color": "green"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "final_arrows": [
+       {
+        "to": "a5",
+        "from": "a4",
+        "color": "green"
+       },
+       {
+        "to": "a5",
+        "from": "a7",
+        "color": "red"
+       },
+       {
+        "to": "a6",
+        "from": "a7",
+        "color": "red"
+       },
+       {
+        "to": "b5",
+        "from": "b4",
+        "color": "green"
+       }
+      ],
+      "move_explanations": {
+       "7": "Adversarul împiedică Cg5 şi Ng5 înainte să-şi scoată nebunul.\n\nNe punem regele la adăpost prin rocadă.",
+       "9": "Adversarul scoate nebunul pe c5.\n\nPregătim b4 şi d4 şi îi luăm nebunului câmpul d4.",
+       "11": "Adversarul îşi sprijină pionul de pe e5.\n\nAtacăm nebunul cu pionul şi câştigăm spaţiu.",
+       "13": "Nebunul se retrage pe b6.\n\nAmeninţăm a5, care ar prinde nebunul de pe b6."
+      },
+      "popularitate_niveluri": {
+       "avansat": 14.6,
+       "incepator": 12.1,
+       "intermediar": 17.9
+      },
+      "popularitate_pe_rating": {
+       "lichess": {
+        "400": 6.1,
+        "1000": 10.8,
+        "1200": 14.5,
+        "1400": 16.9,
+        "1600": 16.8,
+        "1800": 13.7,
+        "2000": 10.3,
+        "2200": 12
+       },
+       "chesscom": {
+        "400": 8.2,
+        "700": 13.2,
+        "1000": 17.9,
+        "1300": 18.8,
+        "1600": 15.4,
+        "1900": 12.1
+       }
+      }
+     },
+     {
+      "nume": "Dacă adversarul joacă 4…d5",
+      "moves_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 d7d5 e4d5 f6d5 e1g1 c8g4 h2h3 g4h5 f1e1",
+      "final_text": "Noi am făcut rocada, adversarul încă nu, iar pionul lui de pe e5 e atacat de calul de pe f3.\n\nDacă dama adversarului vine pe d6, Nb5 leagă calul de pe c6 de rege, iar după Cbd2 calul nostru sare pe e4 şi atacă dama.\n\n---\n\nDacă nebunul de pe f8 iese pe e7, g4 alungă nebunul care ne lega calul, apoi luăm pionul de pe e5 (Cxe5 Cxe5 Txe5).",
+      "move_marks": {
+       "final": {
+        "pagini": [
+         {
+          "arrows": [
+           {
+            "to": "d6",
+            "from": "d8",
+            "color": "red"
+           },
+           {
+            "to": "b5",
+            "from": "c4",
+            "color": "green"
+           },
+           {
+            "to": "d2",
+            "from": "b1",
+            "color": "green"
+           },
+           {
+            "to": "e4",
+            "from": "d2",
+            "color": "green"
+           }
+          ],
+          "squares": [
+           "e5"
+          ]
+         },
+         {
+          "arrows": [
+           {
+            "to": "e7",
+            "from": "f8",
+            "color": "red"
+           },
+           {
+            "to": "g4",
+            "from": "g2",
+            "color": "green"
+           },
+           {
+            "to": "e5",
+            "from": "f3",
+            "color": "green"
+           },
+           {
+            "to": "e5",
+            "from": "c6",
+            "color": "red"
+           },
+           {
+            "to": "e5",
+            "from": "e1",
+            "color": "green"
+           }
+          ],
+          "squares": [
+           "e5"
+          ]
+         }
+        ],
+        "squares": [
+         "e5"
+        ]
+       }
+      },
+      "final_arrows": [
+       {
+        "to": "d6",
+        "from": "d8",
+        "color": "red"
+       },
+       {
+        "to": "b5",
+        "from": "c4",
+        "color": "green"
+       },
+       {
+        "to": "d2",
+        "from": "b1",
+        "color": "green"
+       },
+       {
+        "to": "e4",
+        "from": "d2",
+        "color": "green"
+       }
+      ],
+      "move_explanations": {
+       "7": "Adversarul loveşte imediat în centru.\n\nLuăm pionul.",
+       "9": "Adversarul ia înapoi cu calul.\n\nContinuăm cu rocada. Urmează Te1, care va ataca pionul de pe e5.",
+       "11": "Adversarul leagă calul de pe f3 de damă.\n\nÎntrebăm nebunul: să ia calul sau să se retragă.",
+       "13": "Nebunul se retrage şi păstrează legătura.\n\nTura atacă pionul de pe e5."
+      },
+      "popularitate_niveluri": {
+       "avansat": 7.7,
+       "incepator": 20.5,
+       "intermediar": 14.3
+      },
+      "popularitate_pe_rating": {
+       "lichess": {
+        "400": 20,
+        "1000": 20.1,
+        "1200": 16.8,
+        "1400": 13.1,
+        "1600": 9.5,
+        "1800": 7.3,
+        "2000": 6.1,
+        "2200": 5.1
+       },
+       "chesscom": {
+        "400": 22.5,
+        "700": 20.1,
+        "1000": 16,
+        "1300": 11.9,
+        "1600": 8,
+        "1900": 6.9
+       }
+      }
+     },
+     {
+      "nume": "Dacă adversarul joacă 6…Ng4",
+      "moves_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5 c2c3 d7d6 b1d2 c8g4 h2h3 g4h5 d2f1 e8g8 f1g3 h5g6 c1g5",
+      "final_text": "Acum noi suntem cei care leagă un cal: nebunul de pe g5 îl leagă pe cel de pe f6 de damă. Regele nostru stă încă în centru, aşa că urmează rocada.\n\nDacă adversarul atacă nebunul cu h6, îl retragem pe h4 şi păstrăm legătura. Dacă nebunul rămâne pe g5, calul de pe f3 poate sări pe h4 şi apoi pe f5, un câmp bun lângă regele lui.",
+      "final_arrows": [
+       {
+        "to": "h6",
+        "from": "h7",
+        "color": "red"
+       },
+       {
+        "to": "h4",
+        "from": "g5",
+        "color": "green"
+       },
+       {
+        "to": "g1",
+        "from": "e1",
+        "color": "green"
+       },
+       {
+        "to": "h4",
+        "from": "f3",
+        "color": "green"
+       },
+       {
+        "to": "f5",
+        "from": "h4",
+        "color": "green"
+       }
+      ],
+      "move_explanations": {
+       "11": "Adversarul leagă calul de pe f3 de damă.\n\nÎntrebăm nebunul ce vrea.",
+       "13": "Nebunul se retrage şi păstrează legătura.\n\nCalul porneşte spre g3, de unde va ataca nebunul.",
+       "15": "Adversarul efectuează rocada.\n\nCalul atacă nebunul de pe h5.",
+       "17": "Nebunul se retrage pe g6.\n\nAcum noi legăm calul de pe f6 de damă."
+      },
+      "popularitate_niveluri": {
+       "avansat": 23,
+       "incepator": 35.5,
+       "intermediar": 33.3
+      },
+      "popularitate_pe_rating": {
+       "lichess": {
+        "400": 36.8,
+        "1000": 35,
+        "1200": 34.7,
+        "1400": 33.8,
+        "1600": 31.7,
+        "1800": 26.8,
+        "2000": 18.2,
+        "2200": 7.2
+       },
+       "chesscom": {
+        "400": 35.9,
+        "700": 35.5,
+        "1000": 34.8,
+        "1300": 32.7,
+        "1600": 27,
+        "1900": 18.5
+       }
+      }
+     }
+    ],
+    "popularitate_pe_rating": {
+     "lichess": {
+      "400": 40.3,
+      "1000": 36.1,
+      "1200": 32.3,
+      "1400": 29.3,
+      "1600": 28.4,
+      "1800": 30.7,
+      "2000": 37.7,
+      "2200": 47.4
+     },
+     "chesscom": {
+      "400": 39.7,
+      "700": 34.2,
+      "1000": 28.9,
+      "1300": 26.7,
+      "1600": 28.4,
+      "1900": 33.4
+     }
+    },
+    "studii": null
+   },
+   "plan": {
+    "id": "fc1594f9-4e18-4436-88fe-a9a0d2b2e2f4",
+    "opening_line_id": "ca609b84-f8db-43b8-91b5-6f843563c683",
+    "structure": "Centrul e încuiat şi nu se mişcă nimeni prin el. Avem spaţiu pe flancul damei, cu pionii de pe a4 şi b4 deja împinşi, şi o manevră lungă de făcut cu calul: d2-f1-g3. Varianta e lentă, dar cine ştie unde merge fiecare piesă are un avantaj real faţă de cine doar aşteaptă.",
+    "ideas": [
+     {
+      "title": "Cd2-f1-g3, manevra tipică a poziţiei",
+      "detail": "Calul face trei mutări ca să ajungă pe g3, de unde priveşte spre f5 şi h5, adică spre regele advers. Într-o poziţie închisă ai timp pentru asemenea plimbări; într-una deschisă n-ai avea."
+     },
+     {
+      "title": "Nebunul de pe c1 iese pe e3 sau g5",
+      "detail": "E ultima piesă neaşezată. Pe e3 apără pionii de pe flancul damei şi priveşte spre a7; pe g5 ţinteşte calul de pe f6. Alege în funcţie de ce a făcut adversarul, nu dinainte."
+     },
+     {
+      "title": "Pionii de pe flancul damei sunt deja porniţi",
+      "detail": "a4 şi b4 nu se împing mai departe fără rost. Stau acolo şi îi iau adversarului câmpurile b5 şi c5; când vei fi gata cu piesele, atunci vine şi împingerea."
+     }
+    ],
+    "avoid": "Nu duce calul de pe f3 înapoi pe e1. Se face din dorinţa de a-l trimite spre d3 sau g3 pe alt drum, şi costă puţin, cinci sutimi şi jumătate de pion, dar strică ordinea. Calul de pe f3 apără d4 şi e5; cel care trebuie să plece în manevră e celălalt, cel de pe d2, care nu apără nimic. Într-o poziţie închisă, greşelile nu sunt gafe, sunt mutări făcute cu piesa greşită.",
+    "created_at": "2026-08-12T10:11:21.277425+00:00",
+    "moves_uci": "c6e7 f1e1 e7g6 d2f1 a6a5 c1e3",
+    "move_explanations": {
+     "0": "Calul advers se retrage şi porneşte spre g6.\n\nTura ocupă coloana e, în spatele pionului.",
+     "2": "Calul lui ajunge unde voia.\n\nÎncepe manevra. Calul de pe d2 pleacă spre f1, de unde va merge la g3.",
+     "4": "Adversarul ne loveşte lanţul de pioni de pe flancul damei.",
+     "5": "Ultima piesă îşi ia locul. Poziţia e închisă, noi avem spaţiu şi un plan limpede, iar el are de aşteptat."
+    },
+    "intro": null,
+    "move_comments": null,
+    "move_hints": null,
+    "final_text": "Poziţia e echilibrată, cu pionii din centru blocaţi pe e4 şi e5.\n\nSchimbăm nebunii pe a7 (Nxa7 Txa7), iar dama vine pe e3. Pregătim apoi d4, ca să deschidem centrul, iar calul de pe f1 poate merge pe g3. Dacă adversarul schimbă el nebunii (Nxe3), luăm înapoi cu dama.",
+    "final_arrows": [
+     {
+      "to": "a7",
+      "from": "e3",
+      "color": "green"
+     },
+     {
+      "to": "a7",
+      "from": "a8",
+      "color": "red"
+     },
+     {
+      "to": "e3",
+      "from": "e2",
+      "color": "green"
+     },
+     {
+      "to": "d4",
+      "from": "d3",
+      "color": "green"
+     },
+     {
+      "to": "g3",
+      "from": "f1",
+      "color": "green"
+     },
+     {
+      "to": "e3",
+      "from": "a7",
+      "color": "red"
+     }
+    ],
+    "move_marks": {}
+   }
+  },
+  {
+   "capitol": {
+    "id": "e016a9f3-c2d0-46ca-9f7c-25fe06c94eed",
+    "course_id": "f558e26d-c081-4a32-b6a7-4d42249634f4",
+    "variation_name": "Apărarea Ungară (vs Ne7)",
+    "variation_code": "C",
+    "popularity_pct": 3.1,
+    "order_index": 6,
+    "user_color": "white",
+    "moves_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 f8e7 d2d3 d7d6 c2c3 g8f6 b1d2 e8g8 e1g1 a7a5 d1e2 b7b5 a2a4 b5b4 c4b3",
+    "created_at": "2026-05-01T18:50:27.346638+00:00",
+    "move_explanations": {
+     "0": "Deschidem în centru.",
+     "1": "Adversarul răspunde simetric.\n\nAtacăm pionul de e5.",
+     "3": "Îl apără.\n\nNe îndreptăm nebunul spre f7.",
+     "5": "Aceasta este Apărarea Ungară. Adversarul îşi pune nebunul modest pe e7, nu pe c5. Nu ţinteşte nimic şi nu se expune la nimic; alege liniştea în locul jocului. Se întâlneşte rar, dar merită ştiută tocmai fiindcă nu putem câştiga din atac. Trebuie să câştigăm din spaţiu.\n\nNe sprijinim pionul de e4 şi ne aşezăm comod. Împotriva unei aşezări pasive nu forţăm; construim.",
+     "7": "Adversarul îşi întăreşte şi el pionul.\n\nPregătim d4 şi îi facem loc nebunului nostru să se retragă pe c2.",
+     "9": "Ultimul cal al adversarului iese.\n\nCalul pe drumul lui firesc, spre f1 şi apoi g3.",
+     "11": "Adversarul îşi pune regele la adăpost prin rocadă.\n\nContinuăm cu rocada.",
+     "13": "Adversarul porneşte pe flancul damei, singurul loc unde are ceva de făcut.\n\nDama trece în spatele pionului de e4, iar turele sunt legate.",
+     "15": "Al doilea pion al adversarului porneşte, ţintind nebunul nostru de pe c4.\n\nMutarea care ţine tot. Îi oprim lanţul de pioni înainte să se aşeze şi îl obligăm să se hotărască pe loc. Varianta veche a cursului juca aici Nb3, care lăsa pionii negri să înainteze nestingheriţi şi costa 1,64.",
+     "17": "Adversarul împinge mai departe, fiindcă altfel îi luăm pe b5.\n\nAbia acum nebunul se retrage, şi o face pe câmpul bun: pionii negri s-au blocat unii pe alţii, nebunul stă în siguranţă pe b3 şi priveşte în continuare spre f7. Deschiderea s-a încheiat cu albul un pic mai bine, cu spaţiu în centru şi cu un flanc al damei pe care adversarul l-a împins prea departe."
+    },
+    "intro": null,
+    "move_comments": null,
+    "move_hints": null,
+    "final_text": null,
+    "final_arrows": null,
+    "move_marks": {
+     "16": {
+      "arrows": [
+       {
+        "to": "b3",
+        "from": "c4",
+        "color": "green"
+       }
+      ],
+      "squares": [
+       "c4"
+      ]
+     }
+    },
+    "tip": "teorie",
+    "grup": "3…Ne7",
+    "popularitate_niveluri": {
+     "avansat": 6.6,
+     "incepator": 1.2,
+     "intermediar": 3.1
+    },
+    "nume_in_fraza": "Apărării Ungare",
+    "intro_extra": "Adversarul alege mutarea prudentă 3…Ne7, care evită luptele ascuţite. Răspundem la fel de liniştit, cu d3 şi c3, şi ne pregătim pentru un joc de mijloc lung.",
+    "mutare_cheie": null,
+    "variante": [
+     {
+      "nume": "Dacă adversarul joacă 7…Ng4",
+      "moves_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 f8e7 d2d3 d7d6 c2c3 g8f6 b1d2 e8g8 e1g1 c8g4 h2h3 g4h5 f1e1 a7a6 c4b3 b7b5 d2f1",
+      "final_text": "Calul de pe f1 vine pe g3 şi atacă nebunul de pe h5, care se retrage de obicei pe g6. Calul de pe f3 poate sări apoi pe h4, ca să schimbe nebunul acela.\n\nDacă adversarul vrea să ne schimbe nebunul cu Ca5, îl retragem pe c2. Pionii lui de pe a6 şi b5 pot deveni ţintă: a4 îi atacă.",
+      "move_marks": {
+       "18": {
+        "arrows": [
+         {
+          "to": "b5",
+          "from": "b7",
+          "color": "red"
+         }
+        ]
+       }
+      },
+      "final_arrows": [
+       {
+        "to": "g3",
+        "from": "f1",
+        "color": "green"
+       },
+       {
+        "to": "g6",
+        "from": "h5",
+        "color": "red"
+       },
+       {
+        "to": "h4",
+        "from": "f3",
+        "color": "green"
+       },
+       {
+        "to": "a5",
+        "from": "c6",
+        "color": "red"
+       },
+       {
+        "to": "c2",
+        "from": "b3",
+        "color": "green"
+       },
+       {
+        "to": "a4",
+        "from": "a2",
+        "color": "green"
+       }
+      ],
+      "move_explanations": {
+       "13": "Adversarul leagă calul de pe f3 de damă.\n\nÎntrebăm nebunul ce vrea.",
+       "15": "Nebunul se retrage şi păstrează legătura.\n\nTura vine în centru, apără pionul de pe e4 şi eliberează f1 pentru cal.",
+       "17": "Adversarul pregăteşte b5, ca să ne alunge nebunul.\n\nRetragem nebunul înainte să fie atacat.",
+       "19": "Adversarul câştigă spaţiu pe flancul damei.\n\nCalul porneşte spre g3, de unde va ataca nebunul de pe h5."
+      },
+      "popularitate_niveluri": {
+       "avansat": 26.4,
+       "incepator": 29.6,
+       "intermediar": 29.1
+      },
+      "popularitate_pe_rating": {
+       "lichess": {
+        "400": 25.1,
+        "1000": 28.6,
+        "1200": 29.7,
+        "1400": 29.5,
+        "1600": 29.7,
+        "1800": 29.9,
+        "2000": 25.6,
+        "2200": 12.9
+       },
+       "chesscom": {
+        "400": 28.6,
+        "700": 29.8,
+        "1000": 29.2,
+        "1300": 28.9,
+        "1600": 28.9,
+        "1900": 24
+       }
+      }
+     },
+     {
+      "nume": "Dacă adversarul joacă 7…Ca5",
+      "moves_uci": "e2e4 e7e5 g1f3 b8c6 f1c4 f8e7 d2d3 d7d6 c2c3 g8f6 b1d2 e8g8 e1g1 c6a5 c4b5 c7c6 b5a4 b7b5 a4c2 a5b7 f1e1",
+      "final_text": "Calul adversarului a făcut un ocol lung până pe b7, departe de centru, iar nebunul nostru a scăpat de schimb.\n\nPlanul: d4, ca să luăm centrul, apoi calul de pe d2 trece prin f1 spre g3, iar a4 loveşte în pionul de pe b5.",
+      "final_arrows": [
+       {
+        "to": "d4",
+        "from": "d3",
+        "color": "green"
+       },
+       {
+        "to": "f1",
+        "from": "d2",
+        "color": "green"
+       },
+       {
+        "to": "g3",
+        "from": "f1",
+        "color": "green"
+       },
+       {
+        "to": "a4",
+        "from": "a2",
+        "color": "green"
+       }
+      ],
+      "move_explanations": {
+       "13": "Calul atacă nebunul de pe c4, ca să-l schimbe.\n\nNu lăsăm schimbul: nebunul pleacă pe b5.",
+       "15": "Adversarul alungă nebunul cu pionul.\n\nNebunul se retrage pe a4 şi rămâne pe diagonală.",
+       "17": "Adversarul îl atacă din nou.\n\nNebunul se retrage pe c2, unde e în siguranţă şi priveşte spre flancul regelui.",
+       "19": "Calul de pe a5, rămas fără treabă, se întoarce spre centru.\n\nTura vine în centru. Calul adversarului a pierdut timp cu plimbarea a5–b7."
+      },
+      "popularitate_niveluri": {
+       "avansat": 18.9,
+       "incepator": 14.3,
+       "intermediar": 18.6
+      },
+      "popularitate_pe_rating": {
+       "lichess": {
+        "400": 9.3,
+        "1000": 11.9,
+        "1200": 14.7,
+        "1400": 17.9,
+        "1600": 18.4,
+        "1800": 16.2,
+        "2000": 19.3,
+        "2200": 30.3
+       },
+       "chesscom": {
+        "400": 10.6,
+        "700": 14.7,
+        "1000": 18.2,
+        "1300": 19.1,
+        "1600": 17.6,
+        "1900": 19.9
+       }
+      }
+     }
+    ],
+    "popularitate_pe_rating": {
+     "lichess": {
+      "400": 0,
+      "1000": 0.9,
+      "1200": 1.5,
+      "1400": 2.6,
+      "1600": 4.3,
+      "1800": 6.2,
+      "2000": 7.1,
+      "2200": 5.9
+     },
+     "chesscom": {
+      "400": 0.7,
+      "700": 1.3,
+      "1000": 2.3,
+      "1300": 4,
+      "1600": 6.6,
+      "1900": 7.2
+     }
+    },
+    "studii": null
+   },
+   "plan": {
+    "id": "9d8d4c1c-a4f1-4d1e-a13a-af9d01c3a9b8",
+    "opening_line_id": "e016a9f3-c2d0-46ca-9f7c-25fe06c94eed",
+    "structure": "Împotriva Apărării Ungare am obţinut exact ce se putea obţine: mai mult spaţiu, un centru solid şi un adversar care s-a aşezat pasiv şi şi-a împins pionii prea departe pe flancul damei. Nu avem o lovitură; avem o poziţie mai bună şi timp să o folosim.",
+    "ideas": [
+     {
+      "title": "Calul pe g5 întreabă, nu ameninţă",
+      "detail": "De pe g5 calul se uită la f7 şi la e6. Adversarul trebuie să răspundă cumva, iar fiecare mutare pe care o face ca să te liniştească e o mutare pe care n-o face pentru el."
+     },
+     {
+      "title": "Tura pe e1 pregăteşte d4",
+      "detail": "Coloana e nu e deschisă încă, dar centrul se va deschide la un moment dat cu d4. Tura care e deja acolo nu va trebui să alerge după."
+     },
+     {
+      "title": "Nu-i strica pionii înaintaţi",
+      "detail": "Adversarul are pionii pe a4 şi b4, împinşi mai departe decât e sănătos. Nu-i schimba: cât timp stau acolo, sunt slabi şi trebuie păziţi. Un pion advers înaintat e o ţintă doar dacă rămâne pe tablă."
+     }
+    ],
+    "avoid": "Nici aici nu există o gafă de semnalat. Cea mai proastă mutare firească din poziţie costă sub jumătate de pion, fiindcă poziţia e închisă şi iartă. Ce se pierde uşor e altceva: răbdarea. Împotriva unei apărări pasive, tentaţia e să forţezi ceva ca să se întâmple în sfârşit ceva. Nu forţa. Adversarul care s-a aşezat pasiv are un singur plan, să aştepte, iar tu ai zece.",
+    "created_at": "2026-08-12T10:11:21.277425+00:00",
+    "moves_uci": "f8e8 f3g5 e8f8 f1e1 h7h6 g5f3",
+    "move_explanations": {
+     "0": "Adversarul îşi aduce tura pe coloana e.\n\nCalul iese şi se uită la f7. Nu ameninţă mat, îl obligă doar să se ocupe de noi.",
+     "2": "Tura se întoarce ca să apere f7. Este o mutare pierdută pentru el şi câştigată pentru noi.\n\nAbia acum ne punem şi noi tura pe coloana e, fără grabă.",
+     "4": "Adversarul ne alungă calul.",
+     "5": "Calul se întoarce liniştit. Nu am pierdut nimic: el a mutat tura de două ori şi a slăbit câmpul g6, noi am câştigat coloana e."
+    },
+    "intro": null,
+    "move_comments": null,
+    "move_hints": null,
+    "final_text": "Poziţia e echilibrată, cu pionii din centru blocaţi pe e4 şi e5.\n\nCalul de pe d2 vine pe c4, de unde ţinteşte pionii de pe a5 şi e5. Dacă adversarul schimbă pe c3 (bxc3), luăm înapoi cu pionul b şi deschidem coloana b pentru turele noastre. După schimb, nebunul de pe c1 poate veni pe a3, cu ochii pe pionul de pe d6.",
+    "final_arrows": [
+     {
+      "to": "c4",
+      "from": "d2",
+      "color": "green"
+     },
+     {
+      "to": "c3",
+      "from": "b4",
+      "color": "red"
+     },
+     {
+      "to": "c3",
+      "from": "b2",
+      "color": "green"
+     },
+     {
+      "to": "a3",
+      "from": "c1",
+      "color": "green"
+     }
+    ],
+    "move_marks": {
+     "final": {
+      "squares": [
+       "a5",
+       "e5"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "capitol": {
+    "id": "6b730897-0f0b-4dce-b616-16ffdba8a9e6",
+    "course_id": "814ad51d-111f-437e-b6b5-f1a7bedb6fde",
+    "variation_name": "Varianta Clasică: Ne7, rocadă",
+    "variation_code": "C",
+    "popularity_pct": 0.6,
+    "order_index": 3,
+    "user_color": "black",
+    "moves_uci": "d2d4 f7f5 g1f3 g8f6 g2g3 e7e6 f1g2 f8e7 e1g1 e8g8 c2c4 d7d5 b2b3 c7c6 c1a3 e7a3 b1a3 f6e4 a3c2 b8d7",
+    "created_at": "2026-06-03T22:12:57.898074+00:00",
+    "move_explanations": {
+     "0": "Adversarul deschide cu d4.\n\nAlegem Olandeza.",
+     "2": "Albul iese cu calul întâi, nu cu pionul de pe g.\n\nNe dezvoltăm şi păzim e4.",
+     "4": "Tot spre fianchetto se îndreaptă.\n\nPregătim d5 şi eliberăm nebunul de pe f8.",
+     "6": "Nebunul alb îşi ia locul.\n\nAici se desparte Varianta Clasică de Stonewall. Nebunul se aşază modest pe e7, nu pe d6. Nu ţinteşte nimic, dar nici nu se expune, şi ne lasă deschisă alegerea: putem juca d5 şi să intrăm în zid, sau d6 şi e5 şi să deschidem jocul.",
+     "8": "Albul face rocada.\n\nFacem rocada. Tura ajunge pe f8, în spatele pionului de f5.",
+     "10": "Albul îşi ia spaţiu.\n\nAlegem zidul. Pionii noştri ajung pe câmpuri albe (d5, e6, f5) şi ţin centrul strâns.",
+     "12": "Albul pregăteşte nebunul pentru a3.\n\nAl patrulea pion intră în zid. Structura noastră e acum aceeaşi ca la Stonewall, doar că nebunul nostru stă pe e7, nu pe d6.",
+     "14": "Albul propune schimbul nebunilor de câmpuri negre. Pentru el e o afacere bună: după schimb, câmpurile negre din faţa noastră rămân fără paznic.\n\nSchimbăm. Nu e o bucurie, dar alternativa, să ne retragem nebunul şi să pierdem timp, e mai rea, iar în schimb îi stricăm albului aşezarea pieselor de pe flancul damei.",
+     "16": "Albul reia cu calul, care ajunge într-un colţ din care are drum lung înapoi. Asta e plata lui pentru schimb.\n\nNe punem calul pe câmpul cel mai bun de pe tablă. E sprijinit de pionii de pe d5 şi f5 şi nu poate fi alungat de niciun pion alb.",
+     "18": "Calul alb începe drumul de întoarcere spre centru, prin c2 şi e3.\n\nNe aducem şi ultima piesă. De pe d7 merge spre f6, ca să-l sprijine pe cel de pe e4, sau spre b6 dacă se deschide flancul damei. Deschiderea s-a terminat: avem zidul, avem calul de neclintit, iar el are un cal care încă se întoarce acasă."
+    },
+    "intro": null,
+    "move_comments": null,
+    "move_hints": null,
+    "final_text": null,
+    "final_arrows": null,
+    "move_marks": {
+     "3": {
+      "control": [
+       "e4"
+      ]
+     },
+     "7": {
+      "arrows": [
+       {
+        "to": "d5",
+        "from": "d7",
+        "color": "green"
+       },
+       {
+        "to": "d6",
+        "from": "d7",
+        "color": "green"
+       }
+      ]
+     }
+    },
+    "tip": "teorie",
+    "grup": "2.Cf3",
+    "popularitate_niveluri": null,
+    "nume_in_fraza": null,
+    "intro_extra": null,
+    "mutare_cheie": null,
+    "variante": [
+     {
+      "nume": "Dacă adversarul joacă 3.e3",
+      "moves_uci": "d2d4 f7f5 g1f3 g8f6 e2e3 e7e6 f1d3 b7b6 e1g1 c8b7 b1d2 f8e7",
+      "final_text": "Nebunul de pe b7 şi pionul de pe f5 controlează câmpul e4, unde adversarul ar vrea să împingă. Urmează rocada şi Ce4.",
+      "move_marks": {
+       "7": {
+        "squares": [
+         "f5"
+        ]
+       },
+       "9": {
+        "control": [
+         "e4"
+        ]
+       },
+       "11": {
+        "arrows": [
+         {
+          "to": "e4",
+          "from": "e3",
+          "color": "red"
+         }
+        ]
+       }
+      },
+      "final_arrows": [
+       {
+        "to": "e4",
+        "from": "f6"
+       }
+      ],
+      "move_explanations": {
+       "4": "Adversarul nu-şi scoate nebunul pe g2, ci deschide drumul celui de pe f1.\n\nDeschidem drumul nebunului de pe f8.",
+       "6": "Adversarul scoate nebunul şi ţinteşte f5.\n\nPregătim nebunul pe b7.",
+       "8": "Adversarul face rocada.\n\nNebunul iese pe diagonala lungă şi pune presiune pe e4.",
+       "10": "Adversarul scoate calul şi pregăteşte e4.\n\nScoatem nebunul şi pregătim rocada."
+      },
+      "popularitate_pe_rating": {
+       "lichess": {
+        "400": 23.2,
+        "1000": 23.8,
+        "1200": 24.2,
+        "1400": 22.7,
+        "1600": 20.4,
+        "1800": 15.2,
+        "2000": 9.6,
+        "2200": 5.4
+       },
+       "chesscom": {
+        "400": 21.2,
+        "700": 21.7,
+        "1000": 21.3,
+        "1300": 18.5,
+        "1600": 13.9,
+        "1900": 10
+       }
+      }
+     },
+     {
+      "nume": "Dacă adversarul joacă 3.Nf4",
+      "moves_uci": "d2d4 f7f5 g1f3 g8f6 c1f4 e7e6 e2e3 f8e7 f1d3 e8g8 b1d2 b7b6",
+      "final_text": "Avem o poziţie solidă: regele e la adăpost, iar câmpul e4 e sub controlul pionului de pe f5. Urmează Nb7 şi Ce4.",
+      "move_marks": {
+       "9": {
+        "squares": [
+         "f5"
+        ]
+       }
+      },
+      "final_arrows": [
+       {
+        "to": "b7",
+        "from": "c8"
+       },
+       {
+        "to": "e4",
+        "from": "f6"
+       }
+      ],
+      "move_explanations": {
+       "4": "Adversarul scoate nebunul pe f4, ca în sistemul London.\n\nDeschidem drumul nebunului de pe f8.",
+       "6": "Adversarul deschide drumul nebunului de pe f1.\n\nScoatem nebunul şi pregătim rocada.",
+       "8": "Adversarul scoate nebunul şi ţinteşte f5.\n\nNe punem regele la adăpost prin rocadă.",
+       "10": "Adversarul scoate calul.\n\nPregătim nebunul pe b7, de unde va ţinti e4."
+      },
+      "popularitate_pe_rating": {
+       "lichess": {
+        "400": 15.8,
+        "1000": 18.8,
+        "1200": 19.5,
+        "1400": 19.6,
+        "1600": 19,
+        "1800": 18.9,
+        "2000": 17.4,
+        "2200": 14.5
+       },
+       "chesscom": {
+        "400": 17.3,
+        "700": 19.1,
+        "1000": 18.6,
+        "1300": 17.6,
+        "1600": 17.4,
+        "1900": 16.5
+       }
+      }
+     },
+     {
+      "nume": "Dacă adversarul joacă 5.c4",
+      "moves_uci": "d2d4 f7f5 g1f3 g8f6 g2g3 e7e6 f1g2 f8e7 c2c4 e8g8 e1g1 d7d6 b1c3 f6e4 d1c2 e4c3",
+      "final_text": "După ce adversarul ia înapoi, avem mai puţine piese de apărat. Urmează Cc6 şi e5, ca să lovim în centru.",
+      "final_arrows": [
+       {
+        "to": "c6",
+        "from": "b8"
+       },
+       {
+        "to": "e5",
+        "from": "e6"
+       }
+      ],
+      "move_explanations": {
+       "8": "Adversarul împinge pionul c înainte de rocadă.\n\nContinuăm cu rocada.",
+       "10": "Adversarul îşi pune regele la adăpost prin rocadă.\n\nNe facem loc în centru şi pregătim e5.",
+       "12": "Adversarul scoate calul.\n\nCalul sare pe e4 şi atacă calul de pe c3.",
+       "14": "Adversarul atacă şi el calul de pe e4.\n\nSchimbăm caii."
+      },
+      "popularitate_pe_rating": {
+       "lichess": {
+        "400": 10.2,
+        "1000": 8.2,
+        "1200": 9.8,
+        "1400": 10.7,
+        "1600": 12.4,
+        "1800": 12.7,
+        "2000": 10.8,
+        "2200": 7.9
+       },
+       "chesscom": {
+        "400": 8.9,
+        "700": 9.5,
+        "1000": 10.4,
+        "1300": 11.7,
+        "1600": 12.5,
+        "1900": 11.2
+       }
+      }
+     }
+    ],
+    "popularitate_pe_rating": {
+     "lichess": {
+      "400": 16.2,
+      "1000": 14.9,
+      "1200": 14.3,
+      "1400": 14.1,
+      "1600": 14.3,
+      "1800": 15.5,
+      "2000": 18.1,
+      "2200": 20.4
+     },
+     "chesscom": {
+      "400": 15.5,
+      "700": 14.2,
+      "1000": 13.5,
+      "1300": 13.5,
+      "1600": 14.4,
+      "1900": 16.5
+     }
+    },
+    "studii": null
+   },
+   "plan": {
+    "id": "da365e85-266b-44a6-b0ca-aa1f57ab82df",
+    "opening_line_id": "6b730897-0f0b-4dce-b616-16ffdba8a9e6",
+    "structure": "Aceeaşi structură de zid ca la Stonewall, cu o singură deosebire care schimbă tot: am schimbat deja nebunii de câmpuri negre, iar calul alb a ajuns într-un colţ, pe a3, de unde are drum lung înapoi. Avem un cal pe e4 pe care nu-l poate alunga nimic şi un adversar care are de recuperat două mutări.",
+    "ideas": [
+     {
+      "title": "Loveşte pe c4 cât calul lui e departe",
+      "detail": "Calul alb se întoarce spre centru prin c2 şi e3, ceea ce îi ia două mutări. Alea două mutări sunt tot ce ai: dxc4 deschide poziţia exact când el are o piesă în afara jocului."
+     },
+     {
+      "title": "Pionul care ajunge pe c3 e o pană",
+      "detail": "După schimbul din centru, un pion negru poate ajunge pe c3, între pionii albi de pe b2 şi d4. De acolo nu poate fi luat uşor şi le ţine piesele albe legate de apărarea lui. Un pion înaintat într-o poziţie închisă valorează mai mult decât unul frumos aşezat."
+     },
+     {
+      "title": "Calul de pe e4 rămâne piesa de bază",
+      "detail": "Sprijinit de pionii de pe d5 şi f5, nu poate fi gonit de niciun pion. Toate loviturile tale pornesc de la faptul că el stă acolo şi nu pleacă."
+     }
+    ],
+    "avoid": "Nu scoate dama pe b6. Arată activ şi e chiar tentant, fiindcă de acolo priveşte spre b2 şi spre d4. Costă însă puţin şi nu duce nicăieri. Cinci sutimi de pion, deci nu e o gafă, dar e o mutare care nu face nimic într-o poziţie unde ai lucruri concrete de făcut. Într-un joc închis, o mutare care nu face nimic e chiar mai scumpă decât în unul deschis: adversarul o foloseşte ca să-şi aducă piesa care lipsea.",
+    "created_at": "2026-08-11T21:43:18.423714+00:00",
+    "moves_uci": "a1c1 d5c4 c2e3 c4c3 f3e5 e4d2",
+    "move_explanations": {
+     "0": "Albul îşi aduce tura pe coloana c.\n\nDeschidem noi poziţia, la momentul potrivit: calul lui de pe c2 e încă departe de casă.",
+     "2": "Calul îşi continuă drumul înapoi spre centru.\n\nPionul merge înainte şi se înfige între pionii lui de pe b2 şi d4. De acolo nu-l ia nimeni uşor.",
+     "4": "Albul îşi pune calul în centru, atacându-l pe al nostru.",
+     "5": "Calul nostru sare şi el înainte, în loc să se retragă. Avem un pion înfipt pe c3, un cal în tabăra lui şi un adversar care încă îşi caută piesele."
+    },
+    "intro": null,
+    "move_comments": null,
+    "move_hints": null,
+    "final_text": null,
+    "final_arrows": null,
+    "move_marks": null
+   }
+  }
+ ],
+ "variante": [
+  {
+   "curs": "london-system",
+   "capitol": "C",
+   "varianta": {
+    "nume": "Dacă adversarul joacă 5…Cc6",
+    "moves_uci": "d2d4 c7c5 c2c3 g8f6 g1f3 d7d5 c1f4 e7e6 e2e3 b8c6 b1d2 f8d6 f4g3 e8g8 f1d3 f8e8 f3e5",
+    "final_text": "Calul de pe e5 şi nebunii de pe d3 şi g3 ţintesc spre flancul regelui. Urmează f4, ca să sprijinim calul, apoi rocada.",
+    "move_marks": {
+     "16": {
+      "arrows": [
+       {
+        "to": "e5",
+        "from": "e6",
+        "color": "red"
+       }
+      ]
+     }
+    },
+    "final_arrows": [
+     {
+      "to": "f4",
+      "from": "f2"
+     }
+    ],
+    "move_explanations": {
+     "9": "Adversarul scoate calul înainte de nebun.\n\nScoatem al doilea cal pe d2, în spatele pionilor noştri.",
+     "11": "Adversarul îşi pune nebunul în faţa celui al nostru şi ne propune schimbul.\n\nPăstrăm nebunul pe diagonală. Dacă adversarul ia pe g3, luăm cu pionul de pe h2 şi se deschide coloana h.",
+     "13": "Adversarul face rocada.\n\nScoatem nebunul pe d3, de unde ţinteşte spre regele adversarului.",
+     "15": "Tura vine pe e8 şi pregăteşte e5.\n\nCalul sare pe e5, în centru, unde e greu de alungat."
+    },
+    "popularitate_pe_rating": {
+     "lichess": {
+      "400": 37.3,
+      "1000": 39.2,
+      "1200": 42.1,
+      "1400": 44.9,
+      "1600": 50,
+      "1800": 56.9,
+      "2000": 62.5,
+      "2200": 64.7
+     },
+     "chesscom": {
+      "400": 38.8,
+      "700": 41.7,
+      "1000": 44.6,
+      "1300": 50.4,
+      "1600": 58.7,
+      "1900": 63.5
+     }
+    }
+   }
+  },
+  {
+   "curs": "kings-gambit",
+   "capitol": "B",
+   "varianta": {
+    "nume": "Dacă adversarul joacă 3…d6",
+    "moves_uci": "e2e4 e7e5 f2f4 e5f4 g1f3 d7d6 f1c4 c8g4 d2d4 g4f3 d1f3 d8h4 g2g3",
+    "final_text": "Dama adversarului trebuie să plece, iar pionul de pe f4 e atacat de dama noastră şi de pionul de pe g3. Avem doi pioni în centru şi doi nebuni; urmează Nxf4 şi rocada.",
+    "move_marks": {
+     "6": {
+      "arrows": [
+       {
+        "to": "g5",
+        "from": "g7",
+        "color": "red"
+       }
+      ]
+     },
+     "10": {
+      "squares": [
+       "f4",
+       "f7"
+      ]
+     }
+    },
+    "final_arrows": [
+     {
+      "to": "f4",
+      "from": "c1"
+     }
+    ],
+    "move_explanations": {
+     "5": "Adversarul îşi face loc pentru nebunul de pe c8, în loc să apere pionul de pe f4 cu g5.\n\nScoatem nebunul pe diagonala spre f7.",
+     "7": "Nebunul leagă calul de pe f3 de damă.\n\nOcupăm centrul cu doi pioni.",
+     "9": "Adversarul schimbă nebunul pe calul nostru.\n\nLuăm înapoi cu dama, care ţinteşte acum f4 şi f7.",
+     "11": "Dama adversarului dă şah pe h4.\n\nAlungăm dama şi lovim în pionul de pe f4."
+    },
+    "popularitate_pe_rating": {
+     "lichess": {
+      "400": 7.7,
+      "1000": 10.5,
+      "1200": 13.7,
+      "1400": 16.3,
+      "1600": 17.2,
+      "1800": 16.2,
+      "2000": 15,
+      "2200": 14.8
+     },
+     "chesscom": {
+      "400": 9.6,
+      "700": 14.2,
+      "1000": 17.4,
+      "1300": 17.8,
+      "1600": 16.1,
+      "1900": 14.9
+     }
+    }
+   }
+  },
+  {
+   "curs": "queens-gambit",
+   "capitol": "C",
+   "varianta": {
+    "nume": "Dacă adversarul joacă 4…e6",
+    "moves_uci": "d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 e7e6 c1g5 f8e7 e2e3 e8g8 f1d3 b8d7 e1g1",
+    "final_text": "Avem o poziţie clasică de Gambitul Damei: toate piesele sunt scoase, iar regele e la adăpost. Urmează tura pe c1 sau dama pe e2, ca să pregătim e4.",
+    "final_arrows": [
+     {
+      "to": "e4",
+      "from": "e3"
+     }
+    ],
+    "move_explanations": {
+     "7": "Adversarul nu ia pionul de pe c4, ci întăreşte d5. Aşa începe Semi-Slava.\n\nLegăm calul de pe f6 de damă.",
+     "9": "Adversarul dezleagă calul.\n\nÎntărim d4 şi deschidem drumul nebunului de pe f1.",
+     "11": "Adversarul îşi pune regele la adăpost prin rocadă.\n\nScoatem nebunul spre regele adversarului.",
+     "13": "Adversarul scoate şi al doilea cal.\n\nFacem rocada."
+    },
+    "popularitate_pe_rating": {
+     "lichess": {
+      "400": 23.2,
+      "1000": 23.2,
+      "1200": 23.3,
+      "1400": 24,
+      "1600": 26.5,
+      "1800": 30.8,
+      "2000": 36.4,
+      "2200": 39.5
+     },
+     "chesscom": {
+      "400": 22.6,
+      "700": 22.6,
+      "1000": 23.2,
+      "1300": 26.5,
+      "1600": 31.3,
+      "1900": 35.7
+     }
+    }
+   }
+  },
+  {
+   "curs": "english-opening",
+   "capitol": "B",
+   "varianta": {
+    "nume": "Dacă adversarul joacă 3…g6",
+    "moves_uci": "c2c4 c7c5 g1f3 g8f6 g2g3 g7g6 f1g2 f8g7 e1g1 e8g8 b1c3 b8c6 d2d4",
+    "final_text": "Dacă adversarul schimbă pe d4, luăm cu calul şi piesele noastre ocupă centrul. Nebunul de pe g2 ţinteşte pe diagonala lungă calul de pe c6.",
+    "move_marks": {
+     "final": {
+      "squares": [
+       "c6"
+      ]
+     }
+    },
+    "final_arrows": [
+     {
+      "to": "d4",
+      "from": "c5",
+      "color": "red"
+     },
+     {
+      "to": "d4",
+      "from": "f3",
+      "color": "green"
+     }
+    ],
+    "move_explanations": {
+     "5": "Adversarul îşi pregăteşte nebunul pe g7.\n\nScoatem nebunul pe diagonala lungă.",
+     "7": "Adversarul face la fel.\n\nContinuăm cu rocada.",
+     "9": "Adversarul efectuează rocada.\n\nScoatem calul şi apăsăm pe d5.",
+     "11": "Adversarul scoate şi el calul. Poziţia e simetrică.\n\nLovim în centru şi rupem simetria."
+    },
+    "popularitate_pe_rating": {
+     "lichess": {
+      "400": 28.1,
+      "1000": 27.5,
+      "1200": 29,
+      "1400": 30.5,
+      "1600": 32.9,
+      "1800": 33.2,
+      "2000": 30.2,
+      "2200": 25.2
+     },
+     "chesscom": {
+      "400": 23,
+      "700": 24.7,
+      "1000": 28,
+      "1300": 32.2,
+      "1600": 32.6,
+      "1900": 30.1
+     }
+    }
+   }
+  },
+  {
+   "curs": "kings-indian-attack",
+   "capitol": "B",
+   "varianta": {
+    "nume": "Dacă adversarul joacă 2…e6",
+    "moves_uci": "g1f3 c7c5 g2g3 e7e6 f1g2 b8c6 e1g1 d7d5 d2d3 g8f6 b1d2",
+    "final_text": "Avem aşezarea clasică a Atacului Indian al Regelui. Urmează e4 şi Te1; pionul de pe e4 ne va da spaţiu pe flancul regelui.",
+    "move_marks": {
+     "4": {
+      "arrows": [
+       {
+        "to": "d5",
+        "from": "d7",
+        "color": "red"
+       }
+      ]
+     },
+     "10": {
+      "arrows": [
+       {
+        "to": "e4",
+        "from": "e2",
+        "color": "green"
+       }
+      ]
+     }
+    },
+    "final_arrows": [
+     {
+      "to": "e4",
+      "from": "e2"
+     },
+     {
+      "to": "e1",
+      "from": "f1"
+     }
+    ],
+    "move_explanations": {
+     "3": "Adversarul pregăteşte d5.\n\nScoatem nebunul pe diagonala lungă.",
+     "5": "Adversarul scoate calul.\n\nNe punem regele la adăpost prin rocadă.",
+     "7": "Adversarul ocupă centrul.\n\nPregătim e4, cum se joacă în Atacul Indian al Regelui.",
+     "9": "Adversarul scoate şi celălalt cal.\n\nCalul vine pe d2 şi pregăteşte e4."
+    },
+    "popularitate_pe_rating": {
+     "lichess": {
+      "400": 8.1,
+      "1000": 9.4,
+      "1200": 11.2,
+      "1400": 12.5,
+      "1600": 12.6,
+      "1800": 11.6,
+      "2000": 9.6,
+      "2200": 6.2
+     },
+     "chesscom": {
+      "400": 9.2,
+      "700": 11.7,
+      "1000": 13.4,
+      "1300": 13.4,
+      "1600": 12,
+      "1900": 9.5
+     }
+    }
+   }
+  },
+  {
+   "curs": "london-system",
+   "capitol": "A",
+   "varianta": {
+    "nume": "Dacă adversarul joacă 4…Nd6",
+    "moves_uci": "d2d4 d7d5 g1f3 g8f6 c1f4 e7e6 e2e3 f8d6 f4g3 e8g8 b1d2 c7c5 c2c3 b8c6 f1d3",
+    "final_text": "Am scos toate piesele uşoare, iar centrul e sprijinit de pionii de pe c3, d4 şi e3. Urmează rocada; planul obişnuit e Ce5, cu ochii pe regele adversarului.",
+    "move_marks": {
+     "8": {
+      "arrows": [
+       {
+        "to": "e7",
+        "from": "d6",
+        "color": "red"
+       }
+      ]
+     },
+     "14": {
+      "squares": [
+       "d4"
+      ]
+     }
+    },
+    "final_arrows": [
+     {
+      "to": "e5",
+      "from": "f3"
+     }
+    ],
+    "move_explanations": {
+     "7": "În loc de Ne7, adversarul pune nebunul pe d6, în faţa celui al nostru, şi ne propune schimbul.\n\nNu schimbăm noi: retragem nebunul pe g3 şi îl păstrăm pe diagonală.",
+     "9": "Rocada adversarului: îşi pune regele la adăpost.\n\nScoatem calul pe d2, în spatele pionilor noştri.",
+     "11": "Adversarul loveşte în pionul de pe d4.\n\nÎntărim d4 cu încă un pion. Lanţul c3–d4–e3 ţine centrul.",
+     "13": "Adversarul scoate calul şi pune din nou presiune pe d4.\n\nScoatem nebunul de pe f1 spre regele adversarului."
+    },
+    "popularitate_pe_rating": {
+     "lichess": {
+      "400": 27.1,
+      "1000": 30.3,
+      "1200": 31.5,
+      "1400": 32.9,
+      "1600": 35.6,
+      "1800": 40.3,
+      "2000": 47.3,
+      "2200": 55.2
+     },
+     "chesscom": {
+      "400": 30.9,
+      "700": 33,
+      "1000": 33.4,
+      "1300": 34.4,
+      "1600": 38.2,
+      "1900": 43.3
+     }
+    }
+   }
+  },
+  {
+   "curs": "queens-gambit",
+   "capitol": "A",
+   "varianta": {
+    "nume": "Dacă adversarul joacă 3…c6",
+    "moves_uci": "d2d4 d7d5 c2c4 e7e6 b1c3 c7c6 g1f3 g8f6 c1g5 f8e7 e2e3 e8g8 f1d3",
+    "final_text": "Am scos toate piesele uşoare. Facem rocada, apoi aducem tura pe c1, unde va ţinti coloana c.",
+    "final_arrows": [
+     {
+      "to": "g1",
+      "from": "e1",
+      "color": "green"
+     },
+     {
+      "to": "c1",
+      "from": "a1",
+      "color": "green"
+     }
+    ],
+    "move_explanations": {
+     "5": "Adversarul întăreşte pionul de pe d5 cu încă un pion.\n\nScoatem calul spre centru.",
+     "7": "Adversarul scoate calul.\n\nLegăm calul de pe f6 de damă.",
+     "9": "Adversarul dezleagă calul, punând nebunul între el şi damă.\n\nÎntărim pionul de pe d4 şi deschidem drumul nebunului de pe f1.",
+     "11": "Adversarul face rocada.\n\nScoatem nebunul spre regele adversarului."
+    },
+    "popularitate_pe_rating": {
+     "lichess": {
+      "400": 7.7,
+      "1000": 6.9,
+      "1200": 6.9,
+      "1400": 7.8,
+      "1600": 10.4,
+      "1800": 13.9,
+      "2000": 15.9,
+      "2200": 14.9
+     },
+     "chesscom": {
+      "400": 7.8,
+      "700": 7.6,
+      "1000": 8.6,
+      "1300": 12.1,
+      "1600": 15.9,
+      "1900": 16.3
+     }
+    }
+   }
+  }
+ ]
+}
