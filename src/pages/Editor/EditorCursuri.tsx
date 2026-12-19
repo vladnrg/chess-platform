@@ -1,6 +1,8 @@
 import { Link, Navigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { incadrareDin, ordoneazaPeNivel } from '@/lib/capitole-curs'
+import { useAuth } from '@/hooks/useAuth'
 import { useEsteEditor } from '@/hooks/useEsteEditor'
 import { Spinner } from '@/components/ui/Spinner'
 
@@ -10,12 +12,13 @@ import { Spinner } from '@/components/ui/Spinner'
  */
 export function EditorCursuri() {
   const esteEditor = useEsteEditor()
+  const { profile } = useAuth()
   const { data, isLoading } = useQuery({
     queryKey: ['editor-cursuri'],
     queryFn: async () => {
       const [{ data: cursuri }, { data: linii }] = await Promise.all([
         supabase.from('courses').select('id, title, slug, order_index').order('order_index'),
-        supabase.from('opening_lines').select('id, course_id, variation_name, order_index, tip, variante').order('order_index'),
+        supabase.from('opening_lines').select('id, course_id, variation_name, order_index, tip, variante, grup, popularitate_niveluri, popularitate_pe_rating').order('order_index'),
       ])
       return (cursuri ?? []).map(c => ({
         ...c,
@@ -40,7 +43,7 @@ export function EditorCursuri() {
           <section key={curs.id}>
             <h2 className="text-lg font-semibold text-[#E2B340]">{curs.title}</h2>
             <ul className="mt-2 divide-y divide-[#2A2A2A] rounded-lg border border-[#2A2A2A] bg-[#141414]">
-              {curs.capitole.map((cap, i) => (
+              {ordoneazaPeNivel(curs.capitole, incadrareDin(profile)).map((cap, i) => (
                 <li key={cap.id}>
                   <Link to={`/editor/${cap.id}`} className="flex items-center justify-between px-4 py-2.5 text-[#E8E8E8] hover:bg-[#1C1C1C]">
                     <span>

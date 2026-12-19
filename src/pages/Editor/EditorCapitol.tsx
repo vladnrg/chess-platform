@@ -6,6 +6,8 @@ import { Chessboard, type Arrow } from 'react-chessboard'
 import toast from 'react-hot-toast'
 import { supabase } from '@/lib/supabase'
 import { incarcaLinie, type TrainerLine } from '@/lib/trainer-line'
+import { incadrareDin, ordoneazaPeNivel } from '@/lib/capitole-curs'
+import { useAuth } from '@/hooks/useAuth'
 import { useEsteEditor } from '@/hooks/useEsteEditor'
 import { useStockfish, type EngineLine } from '@/hooks/useStockfish'
 import { useBoardTheme } from '@/hooks/useBoardTheme'
@@ -32,14 +34,15 @@ const CONTROL = { alLui: 'rgba(21,128,61,0.8)', alMeu: 'rgba(185,28,28,0.75)', g
 type Date = {
   linie: OpeningLine
   curs: { title: string; slug: string } | null
-  /** Capitolele aceluiaşi curs, pentru alegerea de sus din listă. */
-  capitole: { id: string; variation_name: string }[]
+  /** Capitolele aceluiaşi curs, pentru alegerea de sus din listă; ordinea o dă `ordoneazaPeNivel`, ca în curs. */
+  capitole: Pick<OpeningLine, 'id' | 'variation_name' | 'order_index' | 'grup' | 'popularitate_niveluri' | 'popularitate_pe_rating'>[]
   principala: TrainerLine
   varianta: TrainerLine
 }
 
 export function EditorCapitol() {
   const esteEditor = useEsteEditor()
+  const { profile } = useAuth()
   const { lineId = '' } = useParams()
   const [parametri, setParametri] = useSearchParams()
   const v = Number(parametri.get('v') ?? 0) || 0
@@ -55,7 +58,7 @@ export function EditorCapitol() {
       const principala = await incarcaLinie('opening', 'guided', lineId, 0)
       const varianta = v > 0 ? await incarcaLinie('opening', 'guided', lineId, v) : principala
       if (!principala || !varianta) return null
-      const { data: capitole } = await supabase.from('opening_lines').select('id, variation_name, order_index').eq('course_id', linie.course_id).order('order_index')
+      const { data: capitole } = await supabase.from('opening_lines').select('id, variation_name, order_index, grup, popularitate_niveluri, popularitate_pe_rating').eq('course_id', linie.course_id).order('order_index')
       return { linie: linie as OpeningLine, curs, capitole: capitole ?? [], principala, varianta }
     },
     enabled: esteEditor === true && !!lineId,
@@ -81,7 +84,7 @@ export function EditorCapitol() {
         )}
       </div>
       <div className="grid gap-6 lg:grid-cols-[230px_1fr]">
-        <ListaVariante linie={data.linie} capitole={data.capitole} v={v} alege={alegeVarianta} />
+        <ListaVariante linie={data.linie} capitole={ordoneazaPeNivel(data.capitole, incadrareDin(profile))} v={v} alege={alegeVarianta} />
         <EditorVarianta key={`${lineId}-${v}`} date={data} v={v} reincarca={() => { void refetch() }} vecine={vecine(data.linie, v, alegeVarianta, laSfarsit)} />
       </div>
     </div>
